@@ -2,7 +2,7 @@
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
 		"title": "Holiday Snow",
-		"description": "A test site for the Holiday Snow plugin: snow all year, and a dark page so the flakes show.",
+		"description": "A test site for the Holiday Snow plugin: snow all year, a dark page so the flakes show, and the snow's settings in a panel on the front end.",
 		"author": "a8cteam51"
 	},
 	"landingPage": "/",
@@ -36,7 +36,7 @@
 		{
 			"step": "writeFile",
 			"path": "/wordpress/wp-content/mu-plugins/holiday-snow-test.php",
-			"data": "<?php\n/**\n * Test helper for the Holiday Snow blueprint: a dark page, so the white flakes show.\n */\n\nadd_action(\n\t'wp_footer',\n\tfunction () {\n\t\techo '<style>:root{--wp--preset--color--base:#16202b;--wp--preset--color--contrast:#e8eef4}body{background:#16202b;color:#e8eef4}</style>';\n\t}\n);\n"
+			"data": "<?php\n/**\n * Load the Holiday Snow plugin's helpers for this test site.\n */\n\n$a8csp_holiday_snow_helpers = WP_PLUGIN_DIR . '/a8csp-holiday-snow/playground/test-site.php';\nif ( file_exists( $a8csp_holiday_snow_helpers ) ) {\n\trequire $a8csp_holiday_snow_helpers;\n}\n"
 		}
 	]
 }

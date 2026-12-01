@@ -11,7 +11,9 @@ The snow is drawn on a canvas by a script with no dependencies.
 
 ## Try it
 
-[Open a test site in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/a8cteam51/a8csp-holiday-snow/trunk/blueprint.json&dock=full-width). It installs the plugin from `trunk`, shows the snow all year, and gives the page a dark background so the flakes show. You are logged in, so the settings screen is there to try too.
+[Open a test site in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/a8cteam51/a8csp-holiday-snow/trunk/blueprint.json&dock=full-width). It installs the plugin from `trunk`, shows the snow all year, and gives the page a dark background so the flakes show. A panel on the front end has the same sliders as the settings screen, so you can tune the snow while watching it. You are logged in, so the settings screen is there to try too.
+
+The dark background and the panel come from `playground/test-site.php`, which only the blueprint loads. The plugin never loads it, and it is not in the release zip.
 
 The `dock=full-width` part of the link puts Playground's own controls in a bar across the bottom, where they do not cover the drift.
 
