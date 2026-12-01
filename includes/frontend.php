@@ -236,6 +236,7 @@ function get_tuning(): array {
 	$settings = get_saved_settings();
 	$saved    = array(
 		'flakes'      => $settings['flakes'],
+		'wind'        => $settings['wind'],
 		'drift_depth' => $settings['drift_depth'],
 		'drift_speed' => $settings['drift_speed'],
 		'turbulence'  => $settings['turbulence'],
@@ -247,6 +248,7 @@ function get_tuning(): array {
 	 *
 	 * @param array $tuning {
 	 *     @type float $flakes      How many flakes fall. 0.1 to 5.
+	 *     @type float $wind        How strong the breeze and its gusts are. 0 to 3.
 	 *     @type float $drift_depth How deep snow piles up along the bottom of the screen. 0 to 4.
 	 *     @type float $drift_speed How quickly that pile builds. 0 to 10.
 	 *     @type float $turbulence  How hard the pointer stirs the air. 0 to 3.

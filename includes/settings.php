@@ -30,6 +30,7 @@ function get_defaults(): array {
 		'style'               => 'soft',
 		'speed'               => 9,
 		'flakes'              => 1.0,
+		'wind'                => 1.0,
 		'drift_depth'         => 1.0,
 		'drift_speed'         => 1.0,
 		'turbulence'          => 1.0,
@@ -58,6 +59,7 @@ function get_limits(): array {
 	return array(
 		'speed'       => array( 1, 20 ),
 		'flakes'      => array( 0.1, 5 ),
+		'wind'        => array( 0, 3 ),
 		'drift_depth' => array( 0, 4 ),
 		'drift_speed' => array( 0, 10 ),
 		'turbulence'  => array( 0, 3 ),
@@ -150,6 +152,7 @@ function sanitize_settings( $input ): array {
 		'style'               => sanitize_choice( $input['style'] ?? null, $choices['style'], $defaults['style'] ),
 		'speed'               => (int) round( clamp_number( $input['speed'] ?? null, 'speed', (float) $defaults['speed'] ) ),
 		'flakes'              => clamp_number( $input['flakes'] ?? null, 'flakes', $defaults['flakes'] ),
+		'wind'                => clamp_number( $input['wind'] ?? null, 'wind', $defaults['wind'] ),
 		'drift_depth'         => clamp_number( $input['drift_depth'] ?? null, 'drift_depth', $defaults['drift_depth'] ),
 		'drift_speed'         => clamp_number( $input['drift_speed'] ?? null, 'drift_speed', $defaults['drift_speed'] ),
 		'turbulence'          => clamp_number( $input['turbulence'] ?? null, 'turbulence', $defaults['turbulence'] ),

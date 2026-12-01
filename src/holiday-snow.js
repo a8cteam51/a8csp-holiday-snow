@@ -29,7 +29,7 @@ import './holiday-snow.scss';
 
 	// Multipliers from the a8csp_holiday_snow_tuning filter; 1 leaves the values below as they are.
 	const tuning = Object.assign(
-		{ flakes: 1, drift_depth: 1, drift_speed: 1, turbulence: 1 },
+		{ flakes: 1, wind: 1, drift_depth: 1, drift_speed: 1, turbulence: 1 },
 		JSON.parse( host.dataset.tuning || '{}' )
 	);
 
@@ -589,9 +589,10 @@ import './holiday-snow.scss';
 			}
 		}
 		return (
-			14 * Math.sin( time * 0.13 ) +
-			9 * Math.sin( time * 0.31 + 1.7 ) +
-			gusting
+			tuning.wind *
+			( 14 * Math.sin( time * 0.13 ) +
+				9 * Math.sin( time * 0.31 + 1.7 ) +
+				gusting )
 		);
 	}
 

@@ -99,6 +99,15 @@ const RANGE_FIELDS = [
 		),
 	},
 	{
+		key: 'wind',
+		step: 0.1,
+		label: __( 'Wind', 'a8csp-holiday-snow' ),
+		help: __(
+			'How strong the breeze and its gusts are. 1 is the usual strength and 0 means still air.',
+			'a8csp-holiday-snow'
+		),
+	},
+	{
 		key: 'drift_depth',
 		step: 0.1,
 		label: __( 'Drift depth', 'a8csp-holiday-snow' ),

@@ -11,7 +11,7 @@ The snow is drawn on a canvas by a script with no dependencies.
 
 ## Try it
 
-[Open a test site in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/a8cteam51/a8csp-holiday-snow/trunk/blueprint.json&dock=full-width). It installs the plugin from `trunk`, shows the snow all year, and gives the page a dark background so the flakes show. A panel on the front end has the same sliders as the settings screen, so you can tune the snow while watching it. You are logged in, so the settings screen is there to try too.
+[Open a test site in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/a8cteam51/a8csp-holiday-snow/trunk/blueprint.json&dock=full-width). It installs the plugin from `trunk`, shows the snow all year, and gives the page a dark background so the flakes show. A panel on the front end has the same settings as the settings screen, so you can tune the snow while watching it. You are logged in, so the settings screen is there to try too.
 
 The dark background and the panel come from `playground/test-site.php`, which only the blueprint loads. The plugin never loads it, and it is not in the release zip.
 
@@ -47,11 +47,12 @@ Settings → Holiday Snow has the settings, beside a live preview of the site's 
 | Flake colour | Any colour. Cleared, it is picked for you: white on a dark page, blue-grey on a light one |
 | Fall time | Seconds a flake takes to fall the height of the screen, 1 to 20 |
 | Amount of snow | How many flakes fall, 0.1 to 5 |
+| Wind | How strong the breeze and its gusts are, 0 to 3 |
 | Drift depth | How deep the snow piles up, 0 to 4 |
 | Drift build-up | How quickly the pile builds, 0 to 10 |
 | Pointer turbulence | How hard the pointer stirs the air, 0 to 3 |
 
-The last four are multipliers, where 1 is the default and 0 turns that part off.
+The last five are multipliers, where 1 is the default and 0 turns that part off.
 
 "Pages without snow" matches the path WordPress resolved for the request, so it needs pretty permalinks.
 
@@ -65,7 +66,7 @@ Each filter starts from the saved setting and has the last word.
 | `a8csp_holiday_snow_season` | An array with the season's `start` and `end` days as `MM-DD`, or `null` for all year |
 | `a8csp_holiday_snow_hemisphere` | `'north'` or `'south'` |
 | `a8csp_holiday_snow_speed` | The fall time in seconds, 1 to 20 |
-| `a8csp_holiday_snow_tuning` | An array with `flakes`, `drift_depth`, `drift_speed` and `turbulence` |
+| `a8csp_holiday_snow_tuning` | An array with `flakes`, `wind`, `drift_depth`, `drift_speed` and `turbulence` |
 
 Keep the snow off one kind of page:
 
