@@ -1,0 +1,50 @@
+// Layout for the settings screen.
+// The controls keep the styles WordPress gives them.
+.a8csp-holiday-snow-settings {
+	display: grid;
+	gap: 16px;
+	align-items: start;
+	max-width: 1200px;
+	margin-top: 16px;
+
+	// Settings beside a preview that stays in view while the page scrolls.
+	@media (min-width: 1100px) {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+
+		&__preview {
+			position: sticky;
+			top: 48px;
+		}
+	}
+
+	form {
+		display: grid;
+		gap: 16px;
+	}
+
+	.components-card__header h2 {
+		margin: 0;
+		font-size: 14px;
+	}
+
+	.components-card__body {
+		display: grid;
+		gap: 24px;
+
+		> p {
+			margin: 0;
+		}
+	}
+
+	.components-notice {
+		margin: 0;
+	}
+
+	iframe {
+		display: block;
+		width: 100%;
+		height: 420px;
+		border: 1px solid #ddd;
+		border-radius: 2px;
+	}
+}

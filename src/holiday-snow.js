@@ -5,6 +5,8 @@
  * Runs only once the host element has the `is-interactive` class; until then the CSS snow in
  * holiday-snow.scss shows as the fallback.
  */
+import './holiday-snow.scss';
+
 ( function () {
 	const host = document.getElementById( 'a8csp-holiday-snow' );
 	if (
@@ -58,10 +60,14 @@
 	const PUFF_AREA = 9; // Drift area one kicked-up flake carries, px².
 	const MAX_PUFFS = 250;
 
-	// The existing Snow Speed setting: seconds for a near flake to fall 600px.
+	// The fall time setting: seconds for a near flake to fall 600px.
 	const fallSeconds =
-		parseFloat( getComputedStyle( host ).getPropertyValue( '--a8csp-holiday-snow-speed' ) ) || 9;
-	const baseFall = 600 / fallSeconds;
+		parseFloat(
+			window
+				.getComputedStyle( host )
+				.getPropertyValue( '--a8csp-holiday-snow-speed' )
+		) || 9;
+	let baseFall = 600 / fallSeconds;
 
 	let width = 0;
 	let height = 0;
@@ -85,6 +91,7 @@
 	let cols = 0;
 	let drift = new Float32Array( 0 ); // Snow depth per column.
 	let cap = new Float32Array( 0 ); // Deepest the drift gets per column.
+	let shape = new Float32Array( 0 ); // That depth as a share of the deepest drift, per column.
 	let lift = new Float32Array( 0 ); // Height of the ground above the viewport bottom per column.
 	let nextLift = new Float32Array( 0 );
 	let maxDrift = 0;
@@ -92,7 +99,15 @@
 	let gust = null;
 	let gustIn = 4 + Math.random() * 8;
 
-	const pointer = { x: 0, y: 0, lastX: 0, lastY: 0, at: -Infinity, moved: false, fresh: true };
+	const pointer = {
+		x: 0,
+		y: 0,
+		lastX: 0,
+		lastY: 0,
+		at: -Infinity,
+		moved: false,
+		fresh: true,
+	};
 
 	const crisp = makeSprite( [
 		[ 0, 'rgba(255,255,255,1)' ],
@@ -117,7 +132,9 @@
 		sprite.width = sprite.height = 32;
 		const c = sprite.getContext( '2d' );
 		const gradient = c.createRadialGradient( 16, 16, 0, 16, 16, 16 );
-		stops.forEach( ( [ at, color ] ) => gradient.addColorStop( at, color ) );
+		stops.forEach( ( [ at, color ] ) =>
+			gradient.addColorStop( at, color )
+		);
 		c.fillStyle = gradient;
 		c.fillRect( 0, 0, 32, 32 );
 		return sprite;
@@ -126,13 +143,14 @@
 	/**
 	 * Give a flake new random traits and put it in the sky.
 	 *
-	 * @param {object}  f        - The flake.
+	 * @param {Object}  f        - The flake.
 	 * @param {boolean} anywhere - Place it anywhere on screen rather than above the top edge.
 	 */
 	function spawn( f, anywhere ) {
 		const z = Math.pow( Math.random(), 1.5 ); // Depth: 0 far, 1 near. Most flakes are far.
 		f.z = z;
-		f.r = 0.6 + 2.2 * z + ( Math.random() < 0.06 ? 1.5 * Math.random() : 0 );
+		f.r =
+			0.6 + 2.2 * z + ( Math.random() < 0.06 ? 1.5 * Math.random() : 0 );
 		f.x = -20 + Math.random() * ( width + 40 );
 		f.y = anywhere ? Math.random() * height : -10 - Math.random() * 60;
 		f.fall = baseFall * ( 0.35 + 0.65 * z ) * ( 0.8 + 0.4 * Math.random() );
@@ -177,18 +195,24 @@
 	/**
 	 * Add a landed flake to the drift.
 	 *
-	 * @param {object} f - The flake.
+	 * @param {Object} f - The flake.
 	 * @param {number} c - The column it landed on.
 	 */
 	function settle( f, c ) {
 		// Kicked-up flakes put back what they took; fresh snow slows as the drift fills.
 		const amount = f.puff
 			? f.area / COL
-			: f.r * GROWTH * tuning.drift_speed * Math.max( 0, 1 - drift[ c ] / cap[ c ] );
+			: f.r *
+				GROWTH *
+				tuning.drift_speed *
+				Math.max( 0, 1 - drift[ c ] / cap[ c ] );
 		for ( let k = 0; k < SPREAD.length; k++ ) {
 			const j = c + k - ( SPREAD.length - 1 ) / 2;
 			if ( j >= 0 && j < cols && lift[ j ] === lift[ c ] ) {
-				drift[ j ] = Math.min( cap[ j ], drift[ j ] + amount * SPREAD[ k ] );
+				drift[ j ] = Math.min(
+					cap[ j ],
+					drift[ j ] + amount * SPREAD[ k ]
+				);
 			}
 		}
 	}
@@ -234,16 +258,26 @@
 				el = el.parentElement
 			) {
 				seen.add( el );
-				if ( getComputedStyle( el ).position !== 'fixed' ) {
+				if ( window.getComputedStyle( el ).position !== 'fixed' ) {
 					continue;
 				}
 				const rect = el.getBoundingClientRect();
 				// Flush with the bottom, and a bar rather than an overlay.
-				if ( rect.bottom >= height - 1 && rect.height >= 8 && rect.height <= height * 0.4 ) {
+				if (
+					rect.bottom >= height - 1 &&
+					rect.height >= 8 &&
+					rect.height <= height * 0.4
+				) {
 					const from = Math.max( 0, Math.floor( rect.left / COL ) );
-					const to = Math.min( cols - 1, Math.ceil( rect.right / COL ) - 1 );
+					const to = Math.min(
+						cols - 1,
+						Math.ceil( rect.right / COL ) - 1
+					);
 					for ( let c = from; c <= to; c++ ) {
-						nextLift[ c ] = Math.max( nextLift[ c ], height - rect.top );
+						nextLift[ c ] = Math.max(
+							nextLift[ c ],
+							height - rect.top
+						);
 					}
 				}
 				break;
@@ -257,7 +291,10 @@
 				falling += drift[ c ] * COL;
 			}
 		}
-		const each = Math.max( PUFF_AREA, falling / Math.max( 1, MAX_PUFFS - puffs ) );
+		const each = Math.max(
+			PUFF_AREA,
+			falling / Math.max( 1, MAX_PUFFS - puffs )
+		);
 		let owed = 0;
 		for ( let c = 0; c < cols; c++ ) {
 			if ( Math.abs( nextLift[ c ] - lift[ c ] ) <= 0.5 ) {
@@ -290,19 +327,27 @@
 	 */
 	function stir( mx, my, dist ) {
 		// Weight by distance covered, so a pass leaves air moving at about the pointer's speed.
-		const weight = Math.min( 1, dist / ( 1.5 * STIR_RADIUS ) ) * tuning.turbulence;
+		const weight =
+			Math.min( 1, dist / ( 1.5 * STIR_RADIUS ) ) * tuning.turbulence;
 		const reach = 3 * STIR_RADIUS;
 		const r2 = STIR_RADIUS * STIR_RADIUS;
 		const windMax = WIND_MAX * Math.max( 1, tuning.turbulence );
 		const i0 = Math.max( 1, Math.floor( ( pointer.x - reach ) / CELL ) );
-		const i1 = Math.min( gridW - 2, Math.ceil( ( pointer.x + reach ) / CELL ) );
+		const i1 = Math.min(
+			gridW - 2,
+			Math.ceil( ( pointer.x + reach ) / CELL )
+		);
 		const j0 = Math.max( 1, Math.floor( ( pointer.y - reach ) / CELL ) );
-		const j1 = Math.min( gridH - 2, Math.ceil( ( pointer.y + reach ) / CELL ) );
+		const j1 = Math.min(
+			gridH - 2,
+			Math.ceil( ( pointer.y + reach ) / CELL )
+		);
 		for ( let j = j0; j <= j1; j++ ) {
 			for ( let i = i0; i <= i1; i++ ) {
 				const dx = i * CELL - pointer.x;
 				const dy = j * CELL - pointer.y;
-				const g = Math.exp( -( dx * dx + dy * dy ) / ( 2 * r2 ) ) * weight;
+				const g =
+					Math.exp( -( dx * dx + dy * dy ) / ( 2 * r2 ) ) * weight;
 				const curl = ( mx * dy - my * dx ) / r2;
 				const k = j * gridW + i;
 				let u = windU[ k ] + g * ( mx - curl * dy );
@@ -327,9 +372,17 @@
 	 * @param {number} dist - Distance the pointer moved this frame, px.
 	 */
 	function kick( mx, my, dist ) {
-		const force = Math.min( 1, Math.hypot( mx, my ) / 500 ) * Math.min( 1, dist / 12 );
-		const from = Math.max( 0, Math.floor( ( pointer.x - KICK_RADIUS ) / COL ) );
-		const to = Math.min( cols - 1, Math.ceil( ( pointer.x + KICK_RADIUS ) / COL ) );
+		const force =
+			Math.min( 1, Math.hypot( mx, my ) / 500 ) *
+			Math.min( 1, dist / 12 );
+		const from = Math.max(
+			0,
+			Math.floor( ( pointer.x - KICK_RADIUS ) / COL )
+		);
+		const to = Math.min(
+			cols - 1,
+			Math.ceil( ( pointer.x + KICK_RADIUS ) / COL )
+		);
 		for ( let c = from; c <= to; c++ ) {
 			if ( drift[ c ] < 0.3 ) {
 				continue;
@@ -405,7 +458,9 @@
 		gustIn -= dt;
 		if ( gustIn <= 0 ) {
 			gust = {
-				strength: ( Math.random() < 0.5 ? -1 : 1 ) * ( 40 + 90 * Math.random() ),
+				strength:
+					( Math.random() < 0.5 ? -1 : 1 ) *
+					( 40 + 90 * Math.random() ),
 				length: 3 + 3 * Math.random(),
 				age: 0,
 			};
@@ -416,10 +471,19 @@
 			if ( gust.age >= gust.length ) {
 				gust = null;
 			} else {
-				gusting = gust.strength * Math.pow( Math.sin( ( Math.PI * gust.age ) / gust.length ), 2 );
+				gusting =
+					gust.strength *
+					Math.pow(
+						Math.sin( ( Math.PI * gust.age ) / gust.length ),
+						2
+					);
 			}
 		}
-		return 14 * Math.sin( time * 0.13 ) + 9 * Math.sin( time * 0.31 + 1.7 ) + gusting;
+		return (
+			14 * Math.sin( time * 0.13 ) +
+			9 * Math.sin( time * 0.31 + 1.7 ) +
+			gusting
+		);
 	}
 
 	/**
@@ -472,18 +536,25 @@
 				const fy = gy - j;
 				const k = j * gridW + i;
 				u =
-					( windU[ k ] * ( 1 - fx ) + windU[ k + 1 ] * fx ) * ( 1 - fy ) +
-					( windU[ k + gridW ] * ( 1 - fx ) + windU[ k + gridW + 1 ] * fx ) * fy;
+					( windU[ k ] * ( 1 - fx ) + windU[ k + 1 ] * fx ) *
+						( 1 - fy ) +
+					( windU[ k + gridW ] * ( 1 - fx ) +
+						windU[ k + gridW + 1 ] * fx ) *
+						fy;
 				v =
-					( windV[ k ] * ( 1 - fx ) + windV[ k + 1 ] * fx ) * ( 1 - fy ) +
-					( windV[ k + gridW ] * ( 1 - fx ) + windV[ k + gridW + 1 ] * fx ) * fy;
+					( windV[ k ] * ( 1 - fx ) + windV[ k + 1 ] * fx ) *
+						( 1 - fy ) +
+					( windV[ k + gridW ] * ( 1 - fx ) +
+						windV[ k + gridW + 1 ] * fx ) *
+						fy;
 			}
 
 			// Near flakes feel the wind most; far ones are behind it.
 			const reach = 0.35 + 0.65 * f.z;
 			f.phase += f.swayRate * dt;
 			const airX =
-				( wind + 10 * Math.sin( f.y * 0.006 + time * 0.6 ) + u * 0.7 ) * reach +
+				( wind + 10 * Math.sin( f.y * 0.006 + time * 0.6 ) + u * 0.7 ) *
+					reach +
 				Math.sin( f.phase ) * f.sway;
 			const airY = f.fall + v * 0.7 * reach;
 			const take = 1 - Math.exp( -f.drag * dt );
@@ -506,8 +577,16 @@
 			}
 
 			let done = f.y > height + 20;
-			if ( ! done && maxDrift > 0 && f.vy > 0 && ( f.puff || f.z > LAND_DEPTH ) ) {
-				const c = Math.min( cols - 1, Math.max( 0, Math.floor( f.x / COL ) ) );
+			if (
+				! done &&
+				maxDrift > 0 &&
+				f.vy > 0 &&
+				( f.puff || f.z > LAND_DEPTH )
+			) {
+				const c = Math.min(
+					cols - 1,
+					Math.max( 0, Math.floor( f.x / COL ) )
+				);
 				if ( f.y >= height - lift[ c ] - drift[ c ] ) {
 					settle( f, c );
 					done = true;
@@ -546,8 +625,15 @@
 					continue;
 				}
 				const size = f.r * scale;
-				ctx.globalAlpha = f.alpha * fade * ( 0.8 + 0.2 * Math.sin( f.spin ) );
-				ctx.drawImage( sprite, f.x - size / 2, f.y - size / 2, size, size );
+				ctx.globalAlpha =
+					f.alpha * fade * ( 0.8 + 0.2 * Math.sin( f.spin ) );
+				ctx.drawImage(
+					sprite,
+					f.x - size / 2,
+					f.y - size / 2,
+					size,
+					size
+				);
 			}
 		}
 
@@ -573,7 +659,12 @@
 				}
 				ctx.lineTo( end * COL, base - drift[ end - 1 ] );
 				ctx.lineTo( end * COL, base );
-				const shade = ctx.createLinearGradient( 0, base - maxDrift, 0, base );
+				const shade = ctx.createLinearGradient(
+					0,
+					base - maxDrift,
+					0,
+					base
+				);
 				shade.addColorStop( 0, '#fff' );
 				shade.addColorStop( 1, '#dce5f1' );
 				ctx.fillStyle = shade;
@@ -581,6 +672,42 @@
 				ctx.stroke();
 			}
 			c = end;
+		}
+	}
+
+	/**
+	 * Get the deepest the drift may get, for a viewport height.
+	 *
+	 * @param {number} h - Viewport height, px.
+	 * @return {number} Depth, px.
+	 */
+	function driftDepth( h ) {
+		return Math.min( 24, Math.max( 10, h * 0.025 ) ) * tuning.drift_depth;
+	}
+
+	/**
+	 * Add or remove falling flakes to match the viewport's size and the tuning.
+	 */
+	function populate() {
+		const wanted = Math.round(
+			Math.min(
+				MAX_FLAKES,
+				Math.max( 40, ( width * height ) / FLAKE_AREA )
+			) * tuning.flakes
+		);
+		for (
+			let n = flakes.length - 1;
+			n >= 0 && flakes.length - puffs > wanted;
+			n--
+		) {
+			if ( ! flakes[ n ].puff ) {
+				flakes.splice( n, 1 );
+			}
+		}
+		while ( flakes.length - puffs < wanted ) {
+			const f = {};
+			spawn( f, true );
+			flakes.push( f );
 		}
 	}
 
@@ -607,9 +734,10 @@
 			cols = Math.ceil( w / COL ) + 1;
 			drift = new Float32Array( cols );
 			cap = new Float32Array( cols );
+			shape = new Float32Array( cols );
 			lift = new Float32Array( cols );
 			nextLift = new Float32Array( cols );
-			maxDrift = Math.min( 24, Math.max( 10, h * 0.025 ) ) * tuning.drift_depth;
+			maxDrift = driftDepth( h );
 			// Uneven depth, so the drift builds into low mounds rather than a flat band.
 			const p1 = Math.random() * TAU;
 			const p2 = Math.random() * TAU;
@@ -621,28 +749,44 @@
 					0.25 * Math.sin( x * 0.011 + p1 ) +
 					0.15 * Math.sin( x * 0.027 + p2 ) +
 					0.1 * Math.sin( x * 0.061 + p3 );
-				cap[ c ] = maxDrift * ( 0.45 + 0.55 * mound );
+				shape[ c ] = 0.45 + 0.55 * mound;
+				cap[ c ] = maxDrift * shape[ c ];
 			}
 		}
 
 		width = w;
 		height = h;
 
-		const wanted = Math.round(
-			Math.min( MAX_FLAKES, Math.max( 40, ( w * h ) / FLAKE_AREA ) ) * tuning.flakes
-		);
-		for ( let n = flakes.length - 1; n >= 0 && flakes.length - puffs > wanted; n-- ) {
-			if ( ! flakes[ n ].puff ) {
-				flakes.splice( n, 1 );
+		populate();
+		scanGround();
+	}
+
+	/**
+	 * Take new tuning while the snow is falling.
+	 * The settings screen's preview sends it as an event on the host element.
+	 *
+	 * @param {CustomEvent} event - Its detail holds the multipliers, and `speed` in seconds.
+	 */
+	function retune( event ) {
+		const { speed, ...multipliers } = event.detail || {};
+		Object.assign( tuning, multipliers );
+
+		if ( speed > 0 ) {
+			const change = 600 / speed / baseFall;
+			baseFall *= change;
+			for ( const f of flakes ) {
+				f.fall *= change;
 			}
 		}
-		while ( flakes.length - puffs < wanted ) {
-			const f = {};
-			spawn( f, true );
-			flakes.push( f );
+
+		// Snow above a shallower drift's surface goes.
+		maxDrift = driftDepth( height );
+		for ( let c = 0; c < cols; c++ ) {
+			cap[ c ] = maxDrift * shape[ c ];
+			drift[ c ] = Math.min( drift[ c ], cap[ c ] );
 		}
 
-		scanGround();
+		populate();
 	}
 
 	/**
@@ -651,10 +795,11 @@
 	 * @param {number} now - Timestamp, ms.
 	 */
 	function frame( now ) {
-		requestAnimationFrame( frame );
+		window.requestAnimationFrame( frame );
 
 		// Full rate while the pointer is stirring things up or kicked-up snow is in the air.
-		const lively = now - pointer.at < LIVELY_MS || windAge < WIND_REST || puffs > 0;
+		const lively =
+			now - pointer.at < LIVELY_MS || windAge < WIND_REST || puffs > 0;
 		if ( now - last < ( lively ? FRAME_MS : CALM_MS ) ) {
 			return;
 		}
@@ -672,7 +817,7 @@
 
 	window.addEventListener(
 		'pointermove',
-		event => {
+		( event ) => {
 			pointer.x = event.clientX;
 			pointer.y = event.clientY;
 			pointer.at = event.timeStamp;
@@ -685,12 +830,15 @@
 		pointer.fresh = true;
 	};
 	window.addEventListener( 'pointerdown', arrive, { passive: true } );
-	document.documentElement.addEventListener( 'pointerleave', arrive, { passive: true } );
+	document.documentElement.addEventListener( 'pointerleave', arrive, {
+		passive: true,
+	} );
 	window.addEventListener( 'resize', resize, { passive: true } );
+	host.addEventListener( 'a8csp-holiday-snow-tune', retune );
 
 	resize();
-	requestAnimationFrame( now => {
+	window.requestAnimationFrame( ( now ) => {
 		last = now;
-		requestAnimationFrame( frame );
+		window.requestAnimationFrame( frame );
 	} );
 } )();

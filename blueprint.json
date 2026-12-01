@@ -1,0 +1,42 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Holiday Snow",
+		"description": "A test site for the Holiday Snow plugin: snow all year, a dark page so the flakes show, and a bar fixed to the bottom of the screen.",
+		"author": "a8cteam51"
+	},
+	"landingPage": "/",
+	"login": true,
+	"steps": [
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "git:directory",
+				"url": "https://github.com/a8cteam51/a8csp-holiday-snow",
+				"ref": "trunk",
+				"refType": "branch"
+			},
+			"options": {
+				"activate": true,
+				"targetFolderName": "a8csp-holiday-snow"
+			}
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"a8csp_holiday_snow": {
+					"show": "always"
+				}
+			}
+		},
+		{
+			"step": "mkdir",
+			"path": "/wordpress/wp-content/mu-plugins"
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/holiday-snow-test.php",
+			"data": "<?php\n/**\n * Test helpers for the Holiday Snow blueprint.\n *\n * A dark page so the white flakes show, and a bar fixed to the bottom for the drift to sit on.\n */\n\nadd_action(\n\t'wp_footer',\n\tfunction () {\n\t\techo '<style>:root{--wp--preset--color--base:#16202b;--wp--preset--color--contrast:#e8eef4}body{background:#16202b;color:#e8eef4}</style>';\n\t\techo '<div style=\"position:fixed;left:55%;right:0;bottom:0;height:56px;display:flex;align-items:center;padding:0 20px;background:#3858e9;color:#fff;font:15px sans-serif\">An element fixed to the bottom of the screen</div>';\n\t}\n);\n"
+		}
+	]
+}

@@ -1,0 +1,56 @@
+name: Release
+
+# Pushing a tag such as v1.2.0 builds the plugin and publishes a GitHub release with its zip.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check the tag matches the plugin version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/^ \* Version: *//p' a8csp-holiday-snow.php)"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match the plugin header's version, $version."
+            exit 1
+          fi
+
+      # The build minifies the scripts and stylesheets.
+      - name: Build the assets
+        run: |
+          npm ci
+          npm run build
+
+      # Only the files a site needs go in the zip, inside a folder named after the plugin.
+      - name: Zip the plugin
+        run: |
+          mkdir -p dist/a8csp-holiday-snow
+          cp -R a8csp-holiday-snow.php uninstall.php includes build README.md LICENSE dist/a8csp-holiday-snow/
+          cd dist
+          zip -r ../a8csp-holiday-snow.zip a8csp-holiday-snow
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" a8csp-holiday-snow.zip --verify-tag --generate-notes

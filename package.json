@@ -2,10 +2,10 @@
 	"name": "a8csp-holiday-snow",
 	"private": true,
 	"scripts": {
-		"build": "sass --no-source-map --style=compressed assets/holiday-snow.scss assets/holiday-snow.css",
-		"watch": "sass --no-source-map --style=compressed --watch assets/holiday-snow.scss assets/holiday-snow.css"
+		"build": "wp-scripts build src/holiday-snow.js src/settings.js",
+		"start": "wp-scripts start src/holiday-snow.js src/settings.js"
 	},
 	"devDependencies": {
-		"sass": "^1.80.0"
+		"@wordpress/scripts": "^37.2.0"
 	}
 }
