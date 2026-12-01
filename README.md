@@ -11,7 +11,9 @@ The snow is drawn on a canvas by a script with no dependencies.
 
 ## Try it
 
-[Open a test site in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/a8cteam51/a8csp-holiday-snow/trunk/blueprint.json). It installs the plugin from `trunk`, shows the snow all year, gives the page a dark background so the flakes show, and adds a bar fixed to the bottom of the screen. You are logged in, so the settings screen is there to try too.
+[Open a test site in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/a8cteam51/a8csp-holiday-snow/trunk/blueprint.json&dock=full-width). It installs the plugin from `trunk`, shows the snow all year, and gives the page a dark background so the flakes show. You are logged in, so the settings screen is there to try too.
+
+The `dock=full-width` part of the link puts Playground's own controls in a bar across the bottom, where they do not cover the drift.
 
 ## Install
 
@@ -35,7 +37,7 @@ Settings → Holiday Snow has the settings, beside a live preview of the site's 
 | Show the snow | During the snow season, all year, or never | |
 | Hemisphere | Worked out from the site timezone, or set to northern or southern | |
 | Fall time | Seconds a flake takes to fall the height of the screen | 1 to 20 |
-| Amount of snow | How many flakes fall | 0.1 to 3 |
+| Amount of snow | How many flakes fall | 0.1 to 5 |
 | Drift depth | How deep the snow piles up | 0 to 4 |
 | Drift build-up | How quickly the pile builds | 0 to 10 |
 | Pointer turbulence | How hard the pointer stirs the air | 0 to 3 |

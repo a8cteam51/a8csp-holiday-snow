@@ -68,7 +68,7 @@ function get_choices() {
 function get_limits() {
 	return array(
 		'speed'       => array( 1, 20 ),
-		'flakes'      => array( 0.1, 3 ),
+		'flakes'      => array( 0.1, 5 ),
 		'drift_depth' => array( 0, 4 ),
 		'drift_speed' => array( 0, 10 ),
 		'turbulence'  => array( 0, 3 ),
@@ -234,7 +234,7 @@ function get_tuning() {
 	 * Each value is a multiplier: 1 is the default, 2 is double, and 0 turns that part off.
 	 *
 	 * @param array $tuning {
-	 *     @type float $flakes      How many flakes fall. 0.1 to 3.
+	 *     @type float $flakes      How many flakes fall. 0.1 to 5.
 	 *     @type float $drift_depth How deep snow piles up along the bottom of the screen. 0 to 4.
 	 *     @type float $drift_speed How quickly that pile builds. 0 to 10.
 	 *     @type float $turbulence  How hard the pointer stirs the air. 0 to 3.
