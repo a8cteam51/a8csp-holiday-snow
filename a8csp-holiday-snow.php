@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Holiday Snow
  * Description: Interactive snow for the holiday season: flakes the pointer can stir, and a drift that builds along the bottom of the screen.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.3
  * Requires PHP: 7.4
  * Author: WordPress Special Projects
