@@ -42,12 +42,12 @@
       "@composer update --prefer-stable --ignore-platform-req=php+ --no-interaction"
     ],
 
-    "format:php": "phpcbf --standard=./.phpcs.xml --runtime-set testVersion 7.4- --runtime-set minimum_wp_version 6.3 --basepath=. ./ -v",
+    "format:php": "phpcbf --standard=./.phpcs.xml --runtime-set testVersion 7.4- --runtime-set minimum_wp_version 6.6 --basepath=. ./ -v",
     "lint:php": [
       "@lint:php:phpcs",
       "@lint:php:phpstan"
     ],
-    "lint:php:phpcs": "phpcs --standard=./.phpcs.xml --runtime-set testVersion 7.4- --runtime-set minimum_wp_version 6.3 --basepath=. ./ -v",
+    "lint:php:phpcs": "phpcs --standard=./.phpcs.xml --runtime-set testVersion 7.4- --runtime-set minimum_wp_version 6.6 --basepath=. ./ -v",
     "lint:php:phpstan": "phpstan analyse -c ./.phpstan.neon -v --memory-limit=1G",
 
     "quality-check": [

@@ -129,7 +129,7 @@ composer format:php
 npm run format
 ```
 
-The shared PHPCS ruleset checks against PHP 8.5 and WordPress 7.1. This plugin supports PHP 7.4 and WordPress 6.3, so its composer scripts pass those floors to PHPCS, and `.phpstan.neon` sets the PHP version.
+The shared PHPCS ruleset checks against PHP 8.5 and WordPress 7.1. This plugin supports PHP 7.4 and WordPress 6.6, so its composer scripts pass those floors to PHPCS, and `.phpstan.neon` sets the PHP version.
 
 ## Releases
 

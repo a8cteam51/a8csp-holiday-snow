@@ -5,7 +5,7 @@
 
 	<!-- This plugin runs on older PHP and WordPress than the shared ruleset's floors. A config
 	     value set here would lose to the shared ruleset's, so the composer scripts pass the
-	     plugin's floors (PHP 7.4, WordPress 6.3) with runtime-set. -->
+	     plugin's floors (PHP 7.4, WordPress 6.6) with runtime-set. -->
 
 	<!-- Check that the proper text domain is used everywhere. -->
 	<rule ref="WordPress.WP.I18n">
