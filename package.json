@@ -1,0 +1,11 @@
+{
+	"name": "a8csp-holiday-snow",
+	"private": true,
+	"scripts": {
+		"build": "sass --no-source-map --style=compressed assets/holiday-snow.scss assets/holiday-snow.css",
+		"watch": "sass --no-source-map --style=compressed --watch assets/holiday-snow.scss assets/holiday-snow.css"
+	},
+	"devDependencies": {
+		"sass": "^1.80.0"
+	}
+}
