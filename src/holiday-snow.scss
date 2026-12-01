@@ -36,7 +36,6 @@ html {
 
 	#{$snow_selector} {
 		display: inline !important;
-		background-color: rgba(0, 0, 0, 0.05);
 		z-index: 9999999999 !important;
 	}
 
@@ -60,6 +59,11 @@ html {
 		}
 	}
 
+	// The visitor turned the snow off.
+	#{$snow_selector}.is-off {
+		display: none !important;
+	}
+
 	#{$css_snow},
 	#{$css_snow}:before,
 	#{$css_snow}:after {
@@ -71,8 +75,13 @@ html {
 		right: 0;
 		background-image: $grad;
 		background-size: 600px 600px;
-		animation: snowstorm var(--a8csp-holiday-snow-speed) linear infinite;
+		animation: a8csp-holiday-snow-fall var(--a8csp-holiday-snow-speed) linear infinite;
 		content: "";
+	}
+
+	// A faint tint, so the white flakes show on a light page.
+	#{$css_snow} {
+		background-color: rgba(0, 0, 0, 0.05);
 	}
 
 	#{$css_snow}:after {
@@ -91,10 +100,58 @@ html {
 		filter: blur(1.5px);
 	}
 
-	@keyframes snowstorm {
+	@keyframes a8csp-holiday-snow-fall {
 
 		to {
 			transform: translateY($grid_width + px);
 		}
+	}
+}
+
+// The button that lets a visitor turn the snow off and on. loader.js adds it.
+.a8csp-holiday-snow-toggle {
+	position: fixed;
+	inset-block-end: 28px;
+	inset-inline-start: 16px;
+	z-index: 99999;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 1px solid rgba(255, 255, 255, 0.4);
+	border-radius: 50%;
+	background: rgba(20, 28, 38, 0.75);
+	color: #fff;
+	cursor: pointer;
+	opacity: 0.8;
+
+	&:hover,
+	&:focus-visible {
+		opacity: 1;
+	}
+
+	&:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+
+	svg {
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: currentcolor;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	// The slash through the flake shows only while the snow is off.
+	&__slash {
+		display: none;
+	}
+
+	&.is-off &__slash {
+		display: inline;
 	}
 }

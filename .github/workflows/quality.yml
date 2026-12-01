@@ -1,0 +1,63 @@
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches: [trunk]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    name: PHP Lint
+    uses: a8cteam51/a8csp-configs/.github/workflows/reusable-php-lint.yml@231be2507946169eeb18080c04a597be4e3fac7c # v1.2.0
+    with:
+      scripts: '["lint:php:phpcs", "lint:php:phpstan"]'
+
+  lint-scripts-styles:
+    name: JS + CSS Lint
+    uses: a8cteam51/a8csp-configs/.github/workflows/reusable-scripts-styles-lint.yml@231be2507946169eeb18080c04a597be4e3fac7c # v1.2.0
+
+  # The plugin runs from PHP 7.4, so the oldest and newest supported versions are both checked.
+  php-syntax:
+    name: PHP Syntax
+    uses: a8cteam51/a8csp-configs/.github/workflows/reusable-php-syntax-check.yml@231be2507946169eeb18080c04a597be4e3fac7c # v1.2.0
+    with:
+      php-versions: '["7.4", "8.2", "8.5"]'
+
+  build-integrity:
+    name: Build integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: 'package.json'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Verify the committed build output is byte-stable
+        run: |
+          set -euo pipefail
+
+          build_status=$(git status --porcelain)
+          if [ -n "$build_status" ]; then
+            printf '%s\n' "$build_status"
+            echo "::error::the committed build output must match a fresh build from source; rebuild and commit the result." >&2
+            exit 1
+          fi

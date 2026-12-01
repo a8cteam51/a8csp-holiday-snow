@@ -1,0 +1,16 @@
+includes:
+    - vendor/a8csp/configs/php/quality-assurance/phpstan.dist.neon
+
+parameters:
+    typeAliases:
+        HolidaySnowSettings: 'array{show: string, hemisphere: string, exclude_paths: string, exclude_woocommerce: bool, toggle: bool, color: string, style: string, speed: int, flakes: float, drift_depth: float, drift_speed: float, turbulence: float}'
+    # The oldest PHP the plugin runs on: the "Requires PHP" header of the plugin file.
+    phpVersion: 70400
+    # The entry file's name is per-repository, and playground/ is outside the shared config's
+    # conventional directories, so both are listed here.
+    paths:
+        - %currentWorkingDirectory%/a8csp-holiday-snow.php
+        - %currentWorkingDirectory%/playground
+    WPCompat:
+        # wp-compat's fallback finds the entry file only when the checkout directory shares its name.
+        pluginFile: %currentWorkingDirectory%/a8csp-holiday-snow.php

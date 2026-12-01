@@ -1,0 +1,28 @@
+name: Audit
+
+# Audits run when a lockfile changes. An advisory disclosed later shows up at the next lockfile change,
+# such as a monthly Dependabot update.
+on:
+  pull_request:
+    # ready_for_review runs the check when a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['composer.lock', 'package-lock.json', '.github/workflows/audit.yml']
+  push:
+    branches: [trunk]
+    paths: ['composer.lock', 'package-lock.json', '.github/workflows/audit.yml']
+  workflow_dispatch:
+
+concurrency:
+  # Keyed by event too, so a manual run and a push run on the same branch don't cancel each other.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  supply-chain:
+    name: Supply-chain audit
+    # A draft pull request runs Quality only.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: a8cteam51/a8csp-configs/.github/workflows/reusable-supply-chain-audit.yml@231be2507946169eeb18080c04a597be4e3fac7c # v1.2.0

@@ -2,8 +2,8 @@
  * Holiday Snow: snow on a canvas that the pointer can stir, and that drifts along the bottom
  * of the screen.
  *
- * Runs only once the host element has the `is-interactive` class; until then the CSS snow in
- * holiday-snow.scss shows as the fallback.
+ * loader.js adds this script once it knows the snow should show, after giving the host element
+ * the `is-interactive` class. Without JavaScript the CSS snow in holiday-snow.scss shows instead.
  */
 import './holiday-snow.scss';
 
@@ -109,36 +109,145 @@ import './holiday-snow.scss';
 		fresh: true,
 	};
 
-	const crisp = makeSprite( [
-		[ 0, 'rgba(255,255,255,1)' ],
-		[ 0.5, 'rgba(255,255,255,0.95)' ],
-		[ 0.75, 'rgba(200,214,232,0.4)' ],
-		[ 1, 'rgba(200,214,232,0)' ],
-	] );
-	const soft = makeSprite( [
-		[ 0, 'rgba(255,255,255,0.9)' ],
-		[ 0.3, 'rgba(255,255,255,0.6)' ],
-		[ 1, 'rgba(215,225,240,0)' ],
-	] );
+	// How the flakes look. Both can change while the snow falls: see retune().
+	const BLUE_GREY = [ 120, 140, 170 ]; // Shading for flake edges and the foot of the drift.
+	const ON_LIGHT = [ 126, 156, 186 ]; // The automatic flake colour on a light page.
+	const STYLE_SCALE = { soft: 1, pixel: 1, crystal: 2.4, star: 1.9 }; // How much larger than a soft flake each style is drawn.
+	let style = 'soft';
+	let colorSet = ''; // The colour asked for; nothing means pick one automatically.
+	let rgb = [ 255, 255, 255 ];
+	let driftRgb = rgb; // The drift's colour: the flakes', or paler where the flakes are darkened to show.
+	let crisp = null;
+	let soft = null;
+
+	const blend = ( from, to, share ) =>
+		from.map( ( value, i ) =>
+			Math.round( value + ( to[ i ] - value ) * share )
+		);
+	const ink = ( color, alpha ) => `rgba(${ color.join( ',' ) },${ alpha })`;
 
 	/**
-	 * Pre-render a flake so each frame only has to blit it.
+	 * Work out the flake colour: the one set, or else one that shows against the page.
 	 *
-	 * @param {Array} stops - Radial gradient stops, centre to edge.
+	 * @param {string} hex - A colour such as #ffd700, or nothing to pick automatically.
+	 * @return {number[]} Red, green and blue.
+	 */
+	function pickColor( hex ) {
+		const set = /^#([0-9a-f]{6})$/i.exec( hex || '' );
+		if ( set ) {
+			return [ 0, 2, 4 ].map( ( at ) =>
+				parseInt( set[ 1 ].slice( at, at + 2 ), 16 )
+			);
+		}
+
+		// White on a dark page, blue-grey on a light one.
+		for ( const element of [ document.body, document.documentElement ] ) {
+			const parts = window
+				.getComputedStyle( element )
+				.backgroundColor.match( /[0-9.]+/g );
+			if ( parts && ( parts.length < 4 || parts[ 3 ] > 0.5 ) ) {
+				const brightness =
+					0.2126 * parts[ 0 ] +
+					0.7152 * parts[ 1 ] +
+					0.0722 * parts[ 2 ];
+				return brightness > 150 ? ON_LIGHT : [ 255, 255, 255 ];
+			}
+		}
+		// No background colour is set, and browsers paint such a page white.
+		return ON_LIGHT;
+	}
+
+	/**
+	 * Draw one flake to a small canvas, to be stamped wherever a flake is.
+	 *
+	 * @param {boolean} blurred - Draw it out of focus, as the nearest flakes are.
 	 * @return {HTMLCanvasElement} The sprite.
 	 */
-	function makeSprite( stops ) {
+	function makeSprite( blurred ) {
 		const sprite = document.createElement( 'canvas' );
-		sprite.width = sprite.height = 32;
+		sprite.width = sprite.height = 64;
 		const c = sprite.getContext( '2d' );
-		const gradient = c.createRadialGradient( 16, 16, 0, 16, 16, 16 );
-		stops.forEach( ( [ at, color ] ) =>
-			gradient.addColorStop( at, color )
-		);
+
+		if ( style === 'pixel' ) {
+			// A square in the middle half, the part of a soft flake that reads as solid.
+			c.fillStyle = ink( rgb, blurred ? 0.55 : 1 );
+			c.fillRect( 16, 16, 32, 32 );
+			return sprite;
+		}
+
+		if ( style === 'crystal' || style === 'star' ) {
+			c.translate( 32, 32 );
+			c.fillStyle = c.strokeStyle = ink( rgb, blurred ? 0.7 : 1 );
+			c.shadowColor = ink( rgb, 1 );
+			c.shadowBlur = blurred ? 7 : 0;
+			c.lineCap = 'round';
+			c.lineWidth = 4;
+			c.beginPath();
+			if ( style === 'crystal' ) {
+				// Six arms, each with a pair of short branches.
+				for ( let arm = 0; arm < 6; arm++ ) {
+					const a = ( arm * TAU ) / 6;
+					const x = Math.cos( a );
+					const y = Math.sin( a );
+					c.moveTo( 0, 0 );
+					c.lineTo( x * 24, y * 24 );
+					for ( const side of [ -1, 1 ] ) {
+						const b = a + ( side * TAU ) / 6;
+						c.moveTo( x * 14, y * 14 );
+						c.lineTo(
+							x * 14 + Math.cos( b ) * 7,
+							y * 14 + Math.sin( b ) * 7
+						);
+					}
+				}
+				c.stroke();
+			} else {
+				// Four long points with narrow waists between them.
+				for ( let point = 0; point < 8; point++ ) {
+					const a = ( point * TAU ) / 8;
+					const reach = point % 2 ? 6 : 24;
+					c.lineTo( Math.cos( a ) * reach, Math.sin( a ) * reach );
+				}
+				c.closePath();
+				c.fill();
+			}
+			return sprite;
+		}
+
+		const edge = blend( rgb, BLUE_GREY, 0.3 );
+		const gradient = c.createRadialGradient( 32, 32, 0, 32, 32, 32 );
+		if ( blurred ) {
+			gradient.addColorStop( 0, ink( rgb, 0.9 ) );
+			gradient.addColorStop( 0.3, ink( rgb, 0.6 ) );
+			gradient.addColorStop( 1, ink( edge, 0 ) );
+		} else {
+			gradient.addColorStop( 0, ink( rgb, 1 ) );
+			gradient.addColorStop( 0.5, ink( rgb, 0.95 ) );
+			gradient.addColorStop( 0.75, ink( edge, 0.4 ) );
+			gradient.addColorStop( 1, ink( edge, 0 ) );
+		}
 		c.fillStyle = gradient;
-		c.fillRect( 0, 0, 32, 32 );
+		c.fillRect( 0, 0, 64, 64 );
 		return sprite;
 	}
+
+	/**
+	 * Set the flakes' colour and style, and redraw their sprites.
+	 * Leave either out to keep it as it is.
+	 *
+	 * @param {string} hex  - The colour, or an empty string to pick automatically.
+	 * @param {string} look - One of the styles in STYLE_SCALE.
+	 */
+	function paint( hex = colorSet, look = style ) {
+		colorSet = hex;
+		rgb = pickColor( hex );
+		driftRgb =
+			rgb === ON_LIGHT ? blend( rgb, [ 255, 255, 255 ], 0.7 ) : rgb;
+		style = look in STYLE_SCALE ? look : 'soft';
+		crisp = makeSprite( false );
+		soft = makeSprite( true );
+	}
+	paint( host.dataset.color, host.dataset.style );
 
 	/**
 	 * Give a flake new random traits and put it in the sky.
@@ -612,6 +721,7 @@ import './holiday-snow.scss';
 	function draw() {
 		ctx.setTransform( dpr, 0, 0, dpr, 0, 0 );
 		ctx.clearRect( 0, 0, width, height );
+		ctx.imageSmoothingEnabled = style !== 'pixel';
 
 		// The nearest flakes are out of focus: larger, softer, fainter. They go on last, which is
 		// their place in depth, and keeps each sprite's draws together.
@@ -624,16 +734,18 @@ import './holiday-snow.scss';
 				if ( f.z > 0.85 !== !! pass ) {
 					continue;
 				}
-				const size = f.r * scale;
+				let size = f.r * scale * STYLE_SCALE[ style ];
+				let x = f.x - size / 2;
+				let y = f.y - size / 2;
+				if ( style === 'pixel' ) {
+					// Whole pixels, in a few sizes, at whole positions.
+					size = Math.max( 4, Math.round( size / 4 ) * 4 );
+					x = Math.round( f.x ) - size / 2;
+					y = Math.round( f.y ) - size / 2;
+				}
 				ctx.globalAlpha =
 					f.alpha * fade * ( 0.8 + 0.2 * Math.sin( f.spin ) );
-				ctx.drawImage(
-					sprite,
-					f.x - size / 2,
-					f.y - size / 2,
-					size,
-					size
-				);
+				ctx.drawImage( sprite, x, y, size, size );
 			}
 		}
 
@@ -653,11 +765,20 @@ import './holiday-snow.scss';
 				const base = height - lift[ c ];
 				ctx.beginPath();
 				ctx.moveTo( c * COL, base );
-				ctx.lineTo( c * COL, base - drift[ c ] );
-				for ( let i = c; i < end; i++ ) {
-					ctx.lineTo( i * COL + COL / 2, base - drift[ i ] );
+				if ( style === 'pixel' ) {
+					// Blocky steps, to go with the square flakes.
+					for ( let i = c; i < end; i += 2 ) {
+						const top = base - Math.round( drift[ i ] / 3 ) * 3;
+						ctx.lineTo( i * COL, top );
+						ctx.lineTo( Math.min( end, i + 2 ) * COL, top );
+					}
+				} else {
+					ctx.lineTo( c * COL, base - drift[ c ] );
+					for ( let i = c; i < end; i++ ) {
+						ctx.lineTo( i * COL + COL / 2, base - drift[ i ] );
+					}
+					ctx.lineTo( end * COL, base - drift[ end - 1 ] );
 				}
-				ctx.lineTo( end * COL, base - drift[ end - 1 ] );
 				ctx.lineTo( end * COL, base );
 				const shade = ctx.createLinearGradient(
 					0,
@@ -665,8 +786,11 @@ import './holiday-snow.scss';
 					0,
 					base
 				);
-				shade.addColorStop( 0, '#fff' );
-				shade.addColorStop( 1, '#dce5f1' );
+				shade.addColorStop( 0, ink( driftRgb, 1 ) );
+				shade.addColorStop(
+					1,
+					ink( blend( driftRgb, BLUE_GREY, 0.25 ), 1 )
+				);
 				ctx.fillStyle = shade;
 				ctx.fill();
 				ctx.stroke();
@@ -765,11 +889,17 @@ import './holiday-snow.scss';
 	 * Take new tuning while the snow is falling.
 	 * The settings screen's preview sends it as an event on the host element.
 	 *
-	 * @param {CustomEvent} event - Its detail holds the multipliers, and `speed` in seconds.
+	 * @param {CustomEvent} event - Its detail holds the multipliers, `speed` in seconds, `color` and `style`.
 	 */
 	function retune( event ) {
-		const { speed, ...multipliers } = event.detail || {};
+		const {
+			speed,
+			color,
+			style: look,
+			...multipliers
+		} = event.detail || {};
 		Object.assign( tuning, multipliers );
+		paint( color, look );
 
 		if ( speed > 0 ) {
 			const change = 600 / speed / baseFall;
@@ -795,6 +925,9 @@ import './holiday-snow.scss';
 	 * @param {number} now - Timestamp, ms.
 	 */
 	function frame( now ) {
+		if ( ! running ) {
+			return;
+		}
 		window.requestAnimationFrame( frame );
 
 		// Full rate while the pointer is stirring things up or kicked-up snow is in the air.
@@ -815,6 +948,10 @@ import './holiday-snow.scss';
 		draw();
 	}
 
+	let running = true;
+	const listening = new AbortController();
+	const { signal } = listening;
+
 	window.addEventListener(
 		'pointermove',
 		( event ) => {
@@ -823,18 +960,29 @@ import './holiday-snow.scss';
 			pointer.at = event.timeStamp;
 			pointer.moved = true;
 		},
-		{ passive: true }
+		{ passive: true, signal }
 	);
 	// A pointer that arrives somewhere new (touch, re-entering the window) has not travelled there.
 	const arrive = () => {
 		pointer.fresh = true;
 	};
-	window.addEventListener( 'pointerdown', arrive, { passive: true } );
+	window.addEventListener( 'pointerdown', arrive, { passive: true, signal } );
 	document.documentElement.addEventListener( 'pointerleave', arrive, {
 		passive: true,
+		signal,
 	} );
-	window.addEventListener( 'resize', resize, { passive: true } );
-	host.addEventListener( 'a8csp-holiday-snow-tune', retune );
+	window.addEventListener( 'resize', resize, { passive: true, signal } );
+	host.addEventListener( 'a8csp-holiday-snow-tune', retune, { signal } );
+	// The loader sends this when the visitor turns the snow off.
+	host.addEventListener(
+		'a8csp-holiday-snow-stop',
+		() => {
+			running = false;
+			listening.abort();
+			canvas.remove();
+		},
+		{ signal }
+	);
 
 	resize();
 	window.requestAnimationFrame( ( now ) => {

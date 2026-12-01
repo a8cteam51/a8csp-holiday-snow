@@ -5,24 +5,28 @@
  */
 import apiFetch from '@wordpress/api-fetch';
 import {
+	BaseControl,
 	Button,
 	Card,
 	CardBody,
 	CardHeader,
+	ColorPalette,
 	Notice,
 	RangeControl,
 	SelectControl,
 	Spinner,
+	TextareaControl,
+	ToggleControl,
 } from '@wordpress/components';
 import { createRoot, useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import './settings.scss';
 
 // Set by enqueue_settings_assets() in includes/settings.php.
-const { option, defaults, limits, previewUrl } =
+const { option, defaults, limits, hasWoo, previewUrl } =
 	window.a8cspHolidaySnowSettings;
 
-const CHOICE_FIELDS = [
+const WHEN_FIELDS = [
 	{
 		key: 'show',
 		label: __( 'Show the snow', 'a8csp-holiday-snow' ),
@@ -58,6 +62,21 @@ const CHOICE_FIELDS = [
 			{ value: 'south', label: __( 'Southern', 'a8csp-holiday-snow' ) },
 		],
 	},
+];
+
+const STYLE_OPTIONS = [
+	{ value: 'soft', label: __( 'Soft flakes', 'a8csp-holiday-snow' ) },
+	{ value: 'pixel', label: __( 'Pixels', 'a8csp-holiday-snow' ) },
+	{ value: 'crystal', label: __( 'Crystals', 'a8csp-holiday-snow' ) },
+	{ value: 'star', label: __( 'Stars', 'a8csp-holiday-snow' ) },
+];
+
+const COLORS = [
+	{ name: __( 'White', 'a8csp-holiday-snow' ), color: '#ffffff' },
+	{ name: __( 'Ice blue', 'a8csp-holiday-snow' ), color: '#cfe8ff' },
+	{ name: __( 'Blue-grey', 'a8csp-holiday-snow' ), color: '#7e9cba' },
+	{ name: __( 'Gold', 'a8csp-holiday-snow' ), color: '#ffd700' },
+	{ name: __( 'Berry red', 'a8csp-holiday-snow' ), color: '#d6324a' },
 ];
 
 const RANGE_FIELDS = [
@@ -109,29 +128,42 @@ const RANGE_FIELDS = [
 ];
 
 /**
- * The site's home page with snow falling, retuned as the settings change.
+ * The site's home page with snow falling, restyled and retuned as the settings change.
  *
  * @param {Object} props
  * @param {Object} props.settings The settings as they stand on screen, saved or not.
  */
 function Preview( { settings } ) {
 	const frame = useRef();
-	// The numeric settings are the ones the running snow can take.
-	const detail = Object.fromEntries(
-		RANGE_FIELDS.map( ( { key } ) => [ key, settings[ key ] ] )
-	);
 
 	// Tell the snow in the frame about the values on screen. See retune() in holiday-snow.js.
 	const tune = () => {
 		try {
 			const view = frame.current.contentWindow;
-			view.document
-				.getElementById( 'a8csp-holiday-snow' )
-				?.dispatchEvent(
-					new view.CustomEvent( 'a8csp-holiday-snow-tune', {
-						detail,
-					} )
-				);
+			const host = view.document.getElementById( 'a8csp-holiday-snow' );
+			if ( ! host ) {
+				return;
+			}
+
+			const { speed, ...multipliers } = Object.fromEntries(
+				RANGE_FIELDS.map( ( { key } ) => [ key, settings[ key ] ] )
+			);
+			const { color, style } = settings;
+
+			// The snow script may not have started yet, and reads these when it does.
+			host.style.setProperty(
+				'--a8csp-holiday-snow-speed',
+				`${ speed }s`
+			);
+			host.dataset.tuning = JSON.stringify( multipliers );
+			host.dataset.color = color;
+			host.dataset.style = style;
+
+			host.dispatchEvent(
+				new view.CustomEvent( 'a8csp-holiday-snow-tune', {
+					detail: { speed, ...multipliers, color, style },
+				} )
+			);
 		} catch {
 			// A home page on another origin cannot be reached; it keeps showing the saved settings.
 		}
@@ -161,7 +193,7 @@ function Preview( { settings } ) {
 								'a8csp-holiday-snow'
 							)
 						: __(
-								'Move the pointer over the preview to stir the snow. It follows the settings as you change them, before you save.',
+								'Move the pointer over the preview to stir the snow. It follows the look and movement settings as you change them, before you save.',
 								'a8csp-holiday-snow'
 							) }
 				</p>
@@ -235,10 +267,15 @@ function Settings() {
 
 				<Card>
 					<CardHeader>
-						<h2>{ __( 'When it snows', 'a8csp-holiday-snow' ) }</h2>
+						<h2>
+							{ __(
+								'When and where it snows',
+								'a8csp-holiday-snow'
+							) }
+						</h2>
 					</CardHeader>
 					<CardBody>
-						{ CHOICE_FIELDS.map(
+						{ WHEN_FIELDS.map(
 							( { key, label, help, options } ) => (
 								<SelectControl
 									key={ key }
@@ -250,6 +287,53 @@ function Settings() {
 								/>
 							)
 						) }
+						<TextareaControl
+							label={ __(
+								'Pages without snow',
+								'a8csp-holiday-snow'
+							) }
+							help={ __(
+								'One path per line, such as /contact/. End a line with * to cover everything under it, such as /shop/*.',
+								'a8csp-holiday-snow'
+							) }
+							rows={ 3 }
+							value={ settings.exclude_paths }
+							onChange={ ( value ) =>
+								set( 'exclude_paths', value )
+							}
+						/>
+						{ hasWoo && (
+							<ToggleControl
+								label={ __(
+									'No snow on the WooCommerce cart and checkout',
+									'a8csp-holiday-snow'
+								) }
+								checked={ settings.exclude_woocommerce }
+								onChange={ ( value ) =>
+									set( 'exclude_woocommerce', value )
+								}
+							/>
+						) }
+					</CardBody>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<h2>{ __( 'For visitors', 'a8csp-holiday-snow' ) }</h2>
+					</CardHeader>
+					<CardBody>
+						<ToggleControl
+							label={ __(
+								'Show a button that turns the snow off',
+								'a8csp-holiday-snow'
+							) }
+							help={ __(
+								'It sits in the bottom corner of the screen. A visitor’s choice is remembered in their browser.',
+								'a8csp-holiday-snow'
+							) }
+							checked={ settings.toggle }
+							onChange={ ( value ) => set( 'toggle', value ) }
+						/>
 						<p>
 							{ __(
 								'Visitors who ask their system for reduced motion never see the snow.',
@@ -261,7 +345,37 @@ function Settings() {
 
 				<Card>
 					<CardHeader>
-						<h2>{ __( 'How it snows', 'a8csp-holiday-snow' ) }</h2>
+						<h2>{ __( 'How it looks', 'a8csp-holiday-snow' ) }</h2>
+					</CardHeader>
+					<CardBody>
+						<SelectControl
+							label={ __( 'Flake style', 'a8csp-holiday-snow' ) }
+							options={ STYLE_OPTIONS }
+							value={ settings.style }
+							onChange={ ( value ) => set( 'style', value ) }
+						/>
+						<BaseControl
+							id="a8csp-holiday-snow-color"
+							label={ __( 'Flake colour', 'a8csp-holiday-snow' ) }
+							help={ __(
+								'Clear the colour to have it picked for you: white on a dark page, blue-grey on a light one.',
+								'a8csp-holiday-snow'
+							) }
+						>
+							<ColorPalette
+								colors={ COLORS }
+								value={ settings.color || undefined }
+								onChange={ ( value ) =>
+									set( 'color', value || '' )
+								}
+							/>
+						</BaseControl>
+					</CardBody>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<h2>{ __( 'How it moves', 'a8csp-holiday-snow' ) }</h2>
 					</CardHeader>
 					<CardBody>
 						{ RANGE_FIELDS.map( ( { key, label, help, step } ) => (

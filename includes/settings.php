@@ -1,31 +1,167 @@
 <?php
 /**
- * The setting, and the screen it is edited on (Settings > Holiday Snow).
- *
- * The screen is a React app in src/settings.js, which reads and saves the setting through
- * the REST API.
+ * The settings: their defaults, the values each may take, and the option they are saved in.
  *
  * @package a8csp-holiday-snow
  */
 
-namespace A8CSP\Holiday_Snow;
+namespace A8C\SpecialProjects\HolidaySnow;
 
 defined( 'ABSPATH' ) || exit;
 
-// The settings screen's slug.
-const SETTINGS_PAGE = 'a8csp-holiday-snow';
-
 // On init, not admin_init: the REST API needs the setting registered too.
 add_action( 'init', __NAMESPACE__ . '\register_settings' );
-add_action( 'admin_menu', __NAMESPACE__ . '\add_settings_page' );
-add_filter( 'plugin_action_links_' . plugin_basename( dirname( __DIR__ ) . '/a8csp-holiday-snow.php' ), __NAMESPACE__ . '\add_settings_link' );
+
+/**
+ * Get the settings a site starts with.
+ *
+ * @return array<string, mixed>
+ *
+ * @phpstan-return HolidaySnowSettings
+ */
+function get_defaults(): array {
+	return array(
+		'show'                => 'season',
+		'hemisphere'          => 'auto',
+		'exclude_paths'       => '',
+		'exclude_woocommerce' => true,
+		'toggle'              => true,
+		'color'               => '',
+		'style'               => 'soft',
+		'speed'               => 9,
+		'flakes'              => 1.0,
+		'drift_depth'         => 1.0,
+		'drift_speed'         => 1.0,
+		'turbulence'          => 1.0,
+	);
+}
+
+/**
+ * Get the values allowed for each setting that is picked from a list.
+ *
+ * @return array{show: list<string>, hemisphere: list<string>, style: list<string>}
+ */
+function get_choices(): array {
+	return array(
+		'show'       => array( 'season', 'always', 'never' ),
+		'hemisphere' => array( 'auto', 'north', 'south' ),
+		'style'      => array( 'soft', 'pixel', 'crystal', 'star' ),
+	);
+}
+
+/**
+ * Get the lowest and highest value allowed for each numeric setting.
+ *
+ * @return array<string, array{0: float|int, 1: float|int}>
+ */
+function get_limits(): array {
+	return array(
+		'speed'       => array( 1, 20 ),
+		'flakes'      => array( 0.1, 5 ),
+		'drift_depth' => array( 0, 4 ),
+		'drift_speed' => array( 0, 10 ),
+		'turbulence'  => array( 0, 3 ),
+	);
+}
+
+/**
+ * Get the saved settings, cleaned, with the defaults for anything not saved.
+ *
+ * @return array<string, mixed>
+ *
+ * @phpstan-return HolidaySnowSettings
+ */
+function get_saved_settings(): array {
+	return sanitize_settings( get_option( OPTION, array() ) );
+}
+
+/**
+ * Keep a numeric setting inside its limits.
+ *
+ * @param mixed  $value    The value to check.
+ * @param string $key      Which numeric setting it is.
+ * @param float  $fallback The value to use when the one given is not a number.
+ * @return float
+ */
+function clamp_number( $value, string $key, float $fallback ): float {
+	$limits = get_limits()[ $key ];
+
+	return (float) min( $limits[1], max( $limits[0], is_numeric( $value ) ? (float) $value : $fallback ) );
+}
+
+/**
+ * Keep a setting that is picked from a list to one of its choices.
+ *
+ * @param mixed        $value    The value to check.
+ * @param list<string> $choices  The values allowed.
+ * @param string       $fallback The value to use when the one given is not allowed.
+ * @return string
+ */
+function sanitize_choice( $value, array $choices, string $fallback ): string {
+	return is_string( $value ) && in_array( $value, $choices, true ) ? $value : $fallback;
+}
+
+/**
+ * Tidy a list of paths, one per line: each starts with a slash and has no domain or query.
+ *
+ * @param string $paths The paths as typed.
+ * @return string
+ */
+function sanitize_paths( string $paths ): string {
+	$lines = preg_split( '/\R/', $paths );
+	if ( false === $lines ) {
+		return '';
+	}
+
+	$clean = array();
+	foreach ( array_slice( $lines, 0, 100 ) as $line ) {
+		$path = wp_parse_url( trim( sanitize_text_field( $line ) ), PHP_URL_PATH );
+		if ( is_string( $path ) && '' !== $path ) {
+			$clean[] = '/' . ltrim( $path, '/' );
+		}
+	}
+
+	return implode( "\n", array_unique( $clean ) );
+}
+
+/**
+ * Clean the settings: anything missing or not allowed becomes the default.
+ *
+ * @param mixed $input The settings as submitted or as saved.
+ * @return array<string, mixed>
+ *
+ * @phpstan-return HolidaySnowSettings
+ */
+function sanitize_settings( $input ): array {
+	$defaults = get_defaults();
+	$choices  = get_choices();
+	$input    = is_array( $input ) ? $input : array();
+	$paths    = $input['exclude_paths'] ?? null;
+	$color    = $input['color'] ?? null;
+
+	return array(
+		'show'                => sanitize_choice( $input['show'] ?? null, $choices['show'], $defaults['show'] ),
+		'hemisphere'          => sanitize_choice( $input['hemisphere'] ?? null, $choices['hemisphere'], $defaults['hemisphere'] ),
+		'exclude_paths'       => is_string( $paths ) ? sanitize_paths( $paths ) : $defaults['exclude_paths'],
+		'exclude_woocommerce' => isset( $input['exclude_woocommerce'] ) ? (bool) $input['exclude_woocommerce'] : $defaults['exclude_woocommerce'],
+		'toggle'              => isset( $input['toggle'] ) ? (bool) $input['toggle'] : $defaults['toggle'],
+		// A six-digit colour, or nothing for the automatic one.
+		'color'               => is_string( $color ) && 1 === preg_match( '/^#[0-9a-f]{6}$/i', $color ) ? strtolower( $color ) : $defaults['color'],
+		'style'               => sanitize_choice( $input['style'] ?? null, $choices['style'], $defaults['style'] ),
+		'speed'               => (int) round( clamp_number( $input['speed'] ?? null, 'speed', (float) $defaults['speed'] ) ),
+		'flakes'              => clamp_number( $input['flakes'] ?? null, 'flakes', $defaults['flakes'] ),
+		'drift_depth'         => clamp_number( $input['drift_depth'] ?? null, 'drift_depth', $defaults['drift_depth'] ),
+		'drift_speed'         => clamp_number( $input['drift_speed'] ?? null, 'drift_speed', $defaults['drift_speed'] ),
+		'turbulence'          => clamp_number( $input['turbulence'] ?? null, 'turbulence', $defaults['turbulence'] ),
+	);
+}
 
 /**
  * Register the setting, with a schema so the REST API can check what is saved.
  *
  * @return void
  */
-function register_settings() {
+function register_settings(): void {
 	$properties = array();
 	foreach ( get_choices() as $key => $choices ) {
 		$properties[ $key ] = array(
@@ -39,6 +175,12 @@ function register_settings() {
 			'minimum' => $limits[0],
 			'maximum' => $limits[1],
 		);
+	}
+	foreach ( array( 'exclude_woocommerce', 'toggle' ) as $key ) {
+		$properties[ $key ] = array( 'type' => 'boolean' );
+	}
+	foreach ( array( 'exclude_paths', 'color' ) as $key ) {
+		$properties[ $key ] = array( 'type' => 'string' );
 	}
 
 	register_setting(
@@ -60,121 +202,13 @@ function register_settings() {
 }
 
 /**
- * Clean the settings before they are saved.
+ * Turn data into JSON for a page. Data that cannot be encoded becomes an empty object.
  *
- * @param mixed $input The submitted settings.
- * @return array<string, mixed>
+ * @param array<mixed> $data The data.
+ * @return string
  */
-function sanitize_settings( $input ) {
-	$clean = get_defaults();
+function encode_json( array $data ): string {
+	$json = wp_json_encode( $data );
 
-	if ( ! is_array( $input ) ) {
-		return $clean;
-	}
-
-	foreach ( get_choices() as $key => $choices ) {
-		if ( isset( $input[ $key ] ) && in_array( $input[ $key ], $choices, true ) ) {
-			$clean[ $key ] = $input[ $key ];
-		}
-	}
-
-	foreach ( array_keys( get_limits() ) as $key ) {
-		$clean[ $key ] = clamp_number( isset( $input[ $key ] ) ? $input[ $key ] : null, $key );
-	}
-	$clean['speed'] = (int) round( $clean['speed'] );
-
-	return $clean;
-}
-
-/**
- * Add the screen to the Settings menu, and load its script only there.
- *
- * @return void
- */
-function add_settings_page() {
-	$hook = add_options_page(
-		__( 'Holiday Snow', 'a8csp-holiday-snow' ),
-		__( 'Holiday Snow', 'a8csp-holiday-snow' ),
-		'manage_options',
-		SETTINGS_PAGE,
-		__NAMESPACE__ . '\render_settings_page'
-	);
-
-	if ( $hook ) {
-		add_action( 'admin_print_scripts-' . $hook, __NAMESPACE__ . '\enqueue_settings_assets' );
-	}
-}
-
-/**
- * Add a Settings link to the plugin's row on the Plugins screen.
- *
- * @param string[] $links The plugin's action links.
- * @return string[]
- */
-function add_settings_link( $links ) {
-	array_unshift(
-		$links,
-		sprintf(
-			'<a href="%s">%s</a>',
-			esc_url( admin_url( 'options-general.php?page=' . SETTINGS_PAGE ) ),
-			esc_html__( 'Settings', 'a8csp-holiday-snow' )
-		)
-	);
-
-	return $links;
-}
-
-/**
- * Enqueue the settings screen's script and stylesheet.
- *
- * @return void
- */
-function enqueue_settings_assets() {
-	$plugin_file = dirname( __DIR__ ) . '/a8csp-holiday-snow.php';
-	$asset       = require dirname( __DIR__ ) . '/build/settings.asset.php';
-
-	wp_enqueue_style(
-		'a8csp-holiday-snow-settings',
-		plugins_url( 'build/settings.css', $plugin_file ),
-		array( 'wp-components' ),
-		$asset['version']
-	);
-	wp_style_add_data( 'a8csp-holiday-snow-settings', 'rtl', 'replace' );
-
-	wp_enqueue_script(
-		'a8csp-holiday-snow-settings',
-		plugins_url( 'build/settings.js', $plugin_file ),
-		$asset['dependencies'],
-		$asset['version'],
-		array( 'in_footer' => true )
-	);
-	wp_set_script_translations( 'a8csp-holiday-snow-settings', 'a8csp-holiday-snow' );
-
-	// The script takes the option name, defaults and limits from here, so they are set in one place.
-	wp_add_inline_script(
-		'a8csp-holiday-snow-settings',
-		'window.a8cspHolidaySnowSettings = ' . wp_json_encode(
-			array(
-				'option'     => OPTION,
-				'defaults'   => get_defaults(),
-				'limits'     => get_limits(),
-				'previewUrl' => add_query_arg( 'a8csp_holiday_snow_preview', wp_create_nonce( 'a8csp_holiday_snow_preview' ), home_url( '/' ) ),
-			)
-		) . ';',
-		'before'
-	);
-}
-
-/**
- * Print the element the settings screen is drawn in.
- *
- * @return void
- */
-function render_settings_page() {
-	?>
-	<div class="wrap">
-		<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
-		<div id="a8csp-holiday-snow-settings"></div>
-	</div>
-	<?php
+	return false === $json ? '{}' : $json;
 }

@@ -1,0 +1,66 @@
+{
+  "name": "a8csp/holiday-snow",
+  "type": "wordpress-plugin",
+
+  "description": "Interactive snow for the holiday season: flakes the pointer can stir, and a drift that builds along the bottom of the screen.",
+  "homepage": "https://github.com/a8cteam51/a8csp-holiday-snow",
+  "license": "GPL-2.0-or-later",
+  "authors": [
+    {
+      "name": "A8C Special Projects",
+      "homepage": "https://specialprojects.automattic.com/"
+    },
+    {
+      "name": "Contributors",
+      "homepage": "https://github.com/a8cteam51/a8csp-holiday-snow/graphs/contributors"
+    }
+  ],
+
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/a8cteam51/a8csp-configs"
+    }
+  ],
+  "require": {
+    "php": ">=7.4"
+  },
+  "require-dev": {
+    "a8csp/configs": "^1",
+
+    "phpcompatibility/phpcompatibility-wp": "^3@alpha",
+    "phpcompatibility/php-compatibility": "^10@alpha",
+    "phpcompatibility/phpcompatibility-paragonie": "^2@alpha",
+
+    "roave/security-advisories": "dev-latest"
+  },
+
+  "scripts": {
+    "packages-install": "@composer install --ignore-platform-req=php+ --no-interaction",
+    "packages-update": [
+      "@composer clear-cache",
+      "@composer update --prefer-stable --ignore-platform-req=php+ --no-interaction"
+    ],
+
+    "format:php": "phpcbf --standard=./.phpcs.xml --runtime-set testVersion 7.4- --runtime-set minimum_wp_version 6.3 --basepath=. ./ -v",
+    "lint:php": [
+      "@lint:php:phpcs",
+      "@lint:php:phpstan"
+    ],
+    "lint:php:phpcs": "phpcs --standard=./.phpcs.xml --runtime-set testVersion 7.4- --runtime-set minimum_wp_version 6.3 --basepath=. ./ -v",
+    "lint:php:phpstan": "phpstan analyse -c ./.phpstan.neon -v --memory-limit=1G",
+
+    "quality-check": [
+      "@composer validate --strict",
+      "@lint:php"
+    ]
+  },
+  "config": {
+    "allow-plugins": {
+      "composer/*": true,
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "phpstan/extension-installer": true
+    },
+    "platform-check": false
+  }
+}

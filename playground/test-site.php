@@ -19,16 +19,16 @@ add_action(
 		echo '<style>:root{--wp--preset--color--base:#16202b;--wp--preset--color--contrast:#e8eef4}body{background:#16202b;color:#e8eef4}</style>';
 
 		// The panel saves through the REST API, so it is only for someone who may change settings.
-		if ( ! function_exists( 'A8CSP\Holiday_Snow\get_saved_settings' ) || ! current_user_can( 'manage_options' ) ) {
+		if ( ! function_exists( 'A8C\SpecialProjects\HolidaySnow\get_saved_settings' ) || ! current_user_can( 'manage_options' ) || A8C\SpecialProjects\HolidaySnow\is_preview() ) {
 			return;
 		}
 
-		$settings = A8CSP\Holiday_Snow\get_saved_settings();
-		$limits   = A8CSP\Holiday_Snow\get_limits();
+		$settings = A8C\SpecialProjects\HolidaySnow\get_saved_settings();
+		$limits   = A8C\SpecialProjects\HolidaySnow\get_limits();
 		$config   = array(
-			'option'   => A8CSP\Holiday_Snow\OPTION,
+			'option'   => A8C\SpecialProjects\HolidaySnow\OPTION,
 			'settings' => $settings,
-			'defaults' => A8CSP\Holiday_Snow\get_defaults(),
+			'defaults' => A8C\SpecialProjects\HolidaySnow\get_defaults(),
 			'restUrl'  => rest_url( 'wp/v2/settings' ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 		);
@@ -42,15 +42,15 @@ add_action(
 		);
 		?>
 		<style>
-			#a8csp-snow-panel { position: fixed; z-index: 99999; top: 120px; right: 16px; width: 260px; padding: 12px 16px; border-radius: 8px; background: rgba(9, 14, 20, 0.88); color: #e8eef4; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4); }
-			#a8csp-snow-panel summary { cursor: pointer; font-weight: 600; }
-			#a8csp-snow-panel label { display: block; margin-top: 12px; }
-			#a8csp-snow-panel output { float: right; font-variant-numeric: tabular-nums; }
-			#a8csp-snow-panel input { display: block; width: 100%; margin: 4px 0 0; }
-			#a8csp-snow-panel button { margin-top: 14px; padding: 4px 10px; border: 1px solid #5b6b7c; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
-			#a8csp-snow-panel p { margin: 10px 0 0; color: #9fb0c0; font-size: 12px; }
+			#a8csp-holiday-snow-panel { position: fixed; z-index: 99999; top: 120px; right: 16px; width: 260px; padding: 12px 16px; border-radius: 8px; background: rgba(9, 14, 20, 0.88); color: #e8eef4; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4); }
+			#a8csp-holiday-snow-panel summary { cursor: pointer; font-weight: 600; }
+			#a8csp-holiday-snow-panel label { display: block; margin-top: 12px; }
+			#a8csp-holiday-snow-panel output { float: right; font-variant-numeric: tabular-nums; }
+			#a8csp-holiday-snow-panel input { display: block; width: 100%; margin: 4px 0 0; }
+			#a8csp-holiday-snow-panel button { margin-top: 14px; padding: 4px 10px; border: 1px solid #5b6b7c; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+			#a8csp-holiday-snow-panel p { margin: 10px 0 0; color: #9fb0c0; font-size: 12px; }
 		</style>
-		<details id="a8csp-snow-panel" open data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
+		<details id="a8csp-holiday-snow-panel" open data-config="<?php echo esc_attr( A8C\SpecialProjects\HolidaySnow\encode_json( $config ) ); ?>">
 			<summary>Holiday Snow settings</summary>
 			<?php foreach ( $fields as $key => $label ) : ?>
 				<label>
@@ -71,7 +71,7 @@ add_action(
 		</details>
 		<script>
 			( function () {
-				const panel = document.getElementById( 'a8csp-snow-panel' );
+				const panel = document.getElementById( 'a8csp-holiday-snow-panel' );
 				const config = JSON.parse( panel.dataset.config );
 				const inputs = [ ...panel.querySelectorAll( 'input' ) ];
 				let saving;

@@ -1,42 +1,42 @@
 {
-	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
-	"meta": {
-		"title": "Holiday Snow",
-		"description": "A test site for the Holiday Snow plugin: snow all year, a dark page so the flakes show, and the snow's settings in a panel on the front end.",
-		"author": "a8cteam51"
-	},
-	"landingPage": "/",
-	"login": true,
-	"steps": [
-		{
-			"step": "installPlugin",
-			"pluginData": {
-				"resource": "git:directory",
-				"url": "https://github.com/a8cteam51/a8csp-holiday-snow",
-				"ref": "trunk",
-				"refType": "branch"
-			},
-			"options": {
-				"activate": true,
-				"targetFolderName": "a8csp-holiday-snow"
-			}
-		},
-		{
-			"step": "setSiteOptions",
-			"options": {
-				"a8csp_holiday_snow": {
-					"show": "always"
-				}
-			}
-		},
-		{
-			"step": "mkdir",
-			"path": "/wordpress/wp-content/mu-plugins"
-		},
-		{
-			"step": "writeFile",
-			"path": "/wordpress/wp-content/mu-plugins/holiday-snow-test.php",
-			"data": "<?php\n/**\n * Load the Holiday Snow plugin's helpers for this test site.\n */\n\n$a8csp_holiday_snow_helpers = WP_PLUGIN_DIR . '/a8csp-holiday-snow/playground/test-site.php';\nif ( file_exists( $a8csp_holiday_snow_helpers ) ) {\n\trequire $a8csp_holiday_snow_helpers;\n}\n"
-		}
-	]
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Holiday Snow",
+    "description": "A test site for the Holiday Snow plugin: snow all year, a dark page so the flakes show, and the snow's settings in a panel on the front end.",
+    "author": "a8cteam51"
+  },
+  "landingPage": "/",
+  "login": true,
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "git:directory",
+        "url": "https://github.com/a8cteam51/a8csp-holiday-snow",
+        "ref": "trunk",
+        "refType": "branch"
+      },
+      "options": {
+        "activate": true,
+        "targetFolderName": "a8csp-holiday-snow"
+      }
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "a8csp_holiday_snow": {
+          "show": "always"
+        }
+      }
+    },
+    {
+      "step": "mkdir",
+      "path": "/wordpress/wp-content/mu-plugins"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/mu-plugins/holiday-snow-test.php",
+      "data": "<?php\n/**\n * Load the Holiday Snow plugin's helpers for this test site.\n */\n\n$a8csp_holiday_snow_helpers = WP_PLUGIN_DIR . '/a8csp-holiday-snow/playground/test-site.php';\nif ( file_exists( $a8csp_holiday_snow_helpers ) ) {\n\trequire $a8csp_holiday_snow_helpers;\n}\n"
+    }
+  ]
 }
