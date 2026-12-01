@@ -15,6 +15,7 @@ import {
 	RangeControl,
 	SelectControl,
 	Spinner,
+	TextControl,
 	TextareaControl,
 	ToggleControl,
 } from '@wordpress/components';
@@ -22,46 +23,36 @@ import { createRoot, useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import './settings.scss';
 
-// Set by enqueue_settings_assets() in includes/settings.php.
-const { option, defaults, limits, hasWoo, previewUrl } =
+// Set by enqueue_settings_assets() in includes/admin.php.
+const { option, defaults, limits, presets, hasWoo, previewUrl } =
 	window.a8cspHolidaySnowSettings;
 
-const WHEN_FIELDS = [
+const SHOW_OPTIONS = [
 	{
-		key: 'show',
-		label: __( 'Show the snow', 'a8csp-holiday-snow' ),
-		help: __(
-			'The snow season is 1 December to 6 January in the northern hemisphere, and 1 June to 6 July in the southern hemisphere.',
-			'a8csp-holiday-snow'
-		),
-		options: [
-			{
-				value: 'season',
-				label: __( 'During the snow season', 'a8csp-holiday-snow' ),
-			},
-			{ value: 'always', label: __( 'All year', 'a8csp-holiday-snow' ) },
-			{ value: 'never', label: __( 'Never', 'a8csp-holiday-snow' ) },
-		],
+		value: 'season',
+		label: __( 'During the snow season', 'a8csp-holiday-snow' ),
 	},
 	{
-		key: 'hemisphere',
-		label: __( 'Hemisphere', 'a8csp-holiday-snow' ),
-		help: __(
-			'A timezone set as a UTC offset has no location, so it counts as northern.',
-			'a8csp-holiday-snow'
-		),
-		options: [
-			{
-				value: 'auto',
-				label: __(
-					'Work it out from the site timezone',
-					'a8csp-holiday-snow'
-				),
-			},
-			{ value: 'north', label: __( 'Northern', 'a8csp-holiday-snow' ) },
-			{ value: 'south', label: __( 'Southern', 'a8csp-holiday-snow' ) },
-		],
+		value: 'dates',
+		label: __( 'Between two dates', 'a8csp-holiday-snow' ),
 	},
+	{ value: 'always', label: __( 'All year', 'a8csp-holiday-snow' ) },
+	{ value: 'never', label: __( 'Never', 'a8csp-holiday-snow' ) },
+];
+
+const HEMISPHERE_OPTIONS = [
+	{
+		value: 'auto',
+		label: __( 'Work it out from the site timezone', 'a8csp-holiday-snow' ),
+	},
+	{ value: 'north', label: __( 'Northern', 'a8csp-holiday-snow' ) },
+	{ value: 'south', label: __( 'Southern', 'a8csp-holiday-snow' ) },
+];
+
+const SMALL_SCREEN_OPTIONS = [
+	{ value: 'show', label: __( 'The same snow', 'a8csp-holiday-snow' ) },
+	{ value: 'less', label: __( 'Half as much snow', 'a8csp-holiday-snow' ) },
+	{ value: 'hide', label: __( 'No snow', 'a8csp-holiday-snow' ) },
 ];
 
 const STYLE_OPTIONS = [
@@ -69,6 +60,7 @@ const STYLE_OPTIONS = [
 	{ value: 'pixel', label: __( 'Pixels', 'a8csp-holiday-snow' ) },
 	{ value: 'crystal', label: __( 'Crystals', 'a8csp-holiday-snow' ) },
 	{ value: 'star', label: __( 'Stars', 'a8csp-holiday-snow' ) },
+	{ value: 'emoji', label: __( 'Emoji or symbols', 'a8csp-holiday-snow' ) },
 ];
 
 const COLORS = [
@@ -79,7 +71,28 @@ const COLORS = [
 	{ name: __( 'Berry red', 'a8csp-holiday-snow' ), color: '#d6324a' },
 ];
 
-const RANGE_FIELDS = [
+const LOOK_RANGES = [
+	{
+		key: 'size',
+		step: 0.1,
+		label: __( 'Flake size', 'a8csp-holiday-snow' ),
+		help: __(
+			'1 is the usual size and 2 is twice as large.',
+			'a8csp-holiday-snow'
+		),
+	},
+	{
+		key: 'opacity',
+		step: 0.05,
+		label: __( 'Opacity', 'a8csp-holiday-snow' ),
+		help: __(
+			'1 is solid snow. Lower it for fainter snow that gets in the way less.',
+			'a8csp-holiday-snow'
+		),
+	},
+];
+
+const MOVE_RANGES = [
 	{
 		key: 'speed',
 		step: 1,
@@ -136,6 +149,75 @@ const RANGE_FIELDS = [
 	},
 ];
 
+// The settings the running snow can take, for the preview: see retune() in holiday-snow.js.
+const MULTIPLIERS = [
+	'flakes',
+	'size',
+	'opacity',
+	'wind',
+	'drift_depth',
+	'drift_speed',
+	'turbulence',
+];
+
+// January to December, in the language of the screen.
+const MONTH_OPTIONS = Array.from( { length: 12 }, ( _, month ) => ( {
+	value: String( month + 1 ).padStart( 2, '0' ),
+	label: new Date( 2000, month, 1 ).toLocaleString( undefined, {
+		month: 'long',
+	} ),
+} ) );
+
+/**
+ * A day of the year, picked as a month and a day and kept as 'MM-DD'.
+ *
+ * @param {Object}                props
+ * @param {string}                props.label    What the day is, such as "First day".
+ * @param {string}                props.value    The day, as 'MM-DD'.
+ * @param {(day: string) => void} props.onChange Called with the new day.
+ */
+function DayControl( { label, value, onChange } ) {
+	const [ month, day ] = value.split( '-' );
+
+	return (
+		<BaseControl
+			id={ `a8csp-holiday-snow-${ label }` }
+			label={ label }
+			className="a8csp-holiday-snow-settings__day"
+		>
+			<div>
+				<SelectControl
+					label={ __( 'Month', 'a8csp-holiday-snow' ) }
+					hideLabelFromVision
+					options={ MONTH_OPTIONS }
+					value={ month }
+					onChange={ ( next ) => onChange( `${ next }-${ day }` ) }
+				/>
+				<TextControl
+					label={ __( 'Day', 'a8csp-holiday-snow' ) }
+					hideLabelFromVision
+					type="number"
+					min={ 1 }
+					max={ 31 }
+					value={ Number( day ) }
+					onChange={ ( next ) => {
+						const number = Math.min(
+							31,
+							Math.max( 1, parseInt( next, 10 ) || 1 )
+						);
+						onChange(
+							`${ month }-${ String( number ).padStart(
+								2,
+								'0'
+							) }`
+						);
+					} }
+				/>
+			</div>
+		</BaseControl>
+	);
+}
+
 /**
  * The site's home page with snow falling, restyled and retuned as the settings change.
  *
@@ -145,7 +227,7 @@ const RANGE_FIELDS = [
 function Preview( { settings } ) {
 	const frame = useRef();
 
-	// Tell the snow in the frame about the values on screen. See retune() in holiday-snow.js.
+	// Tell the snow in the frame about the values on screen.
 	const tune = () => {
 		try {
 			const view = frame.current.contentWindow;
@@ -154,10 +236,10 @@ function Preview( { settings } ) {
 				return;
 			}
 
-			const { speed, ...multipliers } = Object.fromEntries(
-				RANGE_FIELDS.map( ( { key } ) => [ key, settings[ key ] ] )
+			const { speed, color, style, characters } = settings;
+			const multipliers = Object.fromEntries(
+				MULTIPLIERS.map( ( key ) => [ key, settings[ key ] ] )
 			);
-			const { color, style } = settings;
 
 			// The snow script may not have started yet, and reads these when it does.
 			host.style.setProperty(
@@ -167,10 +249,17 @@ function Preview( { settings } ) {
 			host.dataset.tuning = JSON.stringify( multipliers );
 			host.dataset.color = color;
 			host.dataset.style = style;
+			host.dataset.characters = characters;
 
 			host.dispatchEvent(
 				new view.CustomEvent( 'a8csp-holiday-snow-tune', {
-					detail: { speed, ...multipliers, color, style },
+					detail: {
+						speed,
+						...multipliers,
+						color,
+						style,
+						characters,
+					},
 				} )
 			);
 		} catch {
@@ -262,6 +351,21 @@ function Settings() {
 		);
 	}
 
+	const ranges = ( fields ) =>
+		fields.map( ( { key, label, help, step } ) => (
+			<RangeControl
+				key={ key }
+				label={ label }
+				help={ help }
+				min={ limits[ key ][ 0 ] }
+				max={ limits[ key ][ 1 ] }
+				step={ step }
+				value={ settings[ key ] }
+				// Clearing the number box gives undefined; go back to the default.
+				onChange={ ( value ) => set( key, value ?? defaults[ key ] ) }
+			/>
+		) );
+
 	return (
 		<div className="a8csp-holiday-snow-settings">
 			<form onSubmit={ save }>
@@ -284,17 +388,69 @@ function Settings() {
 						</h2>
 					</CardHeader>
 					<CardBody>
-						{ WHEN_FIELDS.map(
-							( { key, label, help, options } ) => (
-								<SelectControl
-									key={ key }
-									label={ label }
-									help={ help }
-									options={ options }
-									value={ settings[ key ] }
-									onChange={ ( value ) => set( key, value ) }
+						<SelectControl
+							label={ __(
+								'Show the snow',
+								'a8csp-holiday-snow'
+							) }
+							help={
+								settings.show === 'season'
+									? __(
+											'The snow season is 1 December to 6 January in the northern hemisphere, and 1 June to 6 July in the southern hemisphere.',
+											'a8csp-holiday-snow'
+										)
+									: undefined
+							}
+							options={ SHOW_OPTIONS }
+							value={ settings.show }
+							onChange={ ( value ) => set( 'show', value ) }
+						/>
+						{ settings.show === 'season' && (
+							<SelectControl
+								label={ __(
+									'Hemisphere',
+									'a8csp-holiday-snow'
+								) }
+								help={ __(
+									'A timezone set as a UTC offset has no location, so it counts as northern.',
+									'a8csp-holiday-snow'
+								) }
+								options={ HEMISPHERE_OPTIONS }
+								value={ settings.hemisphere }
+								onChange={ ( value ) =>
+									set( 'hemisphere', value )
+								}
+							/>
+						) }
+						{ settings.show === 'dates' && (
+							<>
+								<DayControl
+									label={ __(
+										'First day',
+										'a8csp-holiday-snow'
+									) }
+									value={ settings.season_start }
+									onChange={ ( value ) =>
+										set( 'season_start', value )
+									}
 								/>
-							)
+								<DayControl
+									label={ __(
+										'Last day',
+										'a8csp-holiday-snow'
+									) }
+									value={ settings.season_end }
+									onChange={ ( value ) =>
+										set( 'season_end', value )
+									}
+								/>
+								<p>
+									{ __(
+										'The snow comes back between these dates every year. A last day earlier in the year than the first runs over the new year.',
+										'a8csp-holiday-snow'
+									) }
+								</p>
+							</>
 						) }
 						<TextareaControl
 							label={ __(
@@ -323,6 +479,21 @@ function Settings() {
 								}
 							/>
 						) }
+						<SelectControl
+							label={ __(
+								'On small screens',
+								'a8csp-holiday-snow'
+							) }
+							help={ __(
+								'For screens narrower than 600 pixels, such as phones. A smaller screen gets fewer flakes in any case.',
+								'a8csp-holiday-snow'
+							) }
+							options={ SMALL_SCREEN_OPTIONS }
+							value={ settings.small_screens }
+							onChange={ ( value ) =>
+								set( 'small_screens', value )
+							}
+						/>
 					</CardBody>
 				</Card>
 
@@ -354,6 +525,38 @@ function Settings() {
 
 				<Card>
 					<CardHeader>
+						<h2>{ __( 'Presets', 'a8csp-holiday-snow' ) }</h2>
+					</CardHeader>
+					<CardBody>
+						<p>
+							{ __(
+								'A preset sets the look and movement below. Change anything afterwards, and save to keep it.',
+								'a8csp-holiday-snow'
+							) }
+						</p>
+						<div className="a8csp-holiday-snow-settings__presets">
+							{ Object.entries( presets ).map(
+								( [ key, preset ] ) => (
+									<Button
+										key={ key }
+										variant="secondary"
+										onClick={ () =>
+											setSettings( {
+												...settings,
+												...preset.settings,
+											} )
+										}
+									>
+										{ preset.label }
+									</Button>
+								)
+							) }
+						</div>
+					</CardBody>
+				</Card>
+
+				<Card>
+					<CardHeader>
 						<h2>{ __( 'How it looks', 'a8csp-holiday-snow' ) }</h2>
 					</CardHeader>
 					<CardBody>
@@ -363,11 +566,27 @@ function Settings() {
 							value={ settings.style }
 							onChange={ ( value ) => set( 'style', value ) }
 						/>
+						{ settings.style === 'emoji' && (
+							<TextControl
+								label={ __(
+									'Emoji or symbols',
+									'a8csp-holiday-snow'
+								) }
+								help={ __(
+									'Up to eight. Each flake is one of them, picked at random.',
+									'a8csp-holiday-snow'
+								) }
+								value={ settings.characters }
+								onChange={ ( value ) =>
+									set( 'characters', value )
+								}
+							/>
+						) }
 						<BaseControl
 							id="a8csp-holiday-snow-color"
 							label={ __( 'Flake colour', 'a8csp-holiday-snow' ) }
 							help={ __(
-								'Clear the colour to have it picked for you: white on a dark page, blue-grey on a light one.',
+								'Clear the colour to have it picked for you: white on a dark page, blue-grey on a light one. Colour emoji keep their own colours.',
 								'a8csp-holiday-snow'
 							) }
 						>
@@ -379,6 +598,7 @@ function Settings() {
 								}
 							/>
 						</BaseControl>
+						{ ranges( LOOK_RANGES ) }
 					</CardBody>
 				</Card>
 
@@ -386,23 +606,7 @@ function Settings() {
 					<CardHeader>
 						<h2>{ __( 'How it moves', 'a8csp-holiday-snow' ) }</h2>
 					</CardHeader>
-					<CardBody>
-						{ RANGE_FIELDS.map( ( { key, label, help, step } ) => (
-							<RangeControl
-								key={ key }
-								label={ label }
-								help={ help }
-								min={ limits[ key ][ 0 ] }
-								max={ limits[ key ][ 1 ] }
-								step={ step }
-								value={ settings[ key ] }
-								// Clearing the number box gives undefined; go back to the default.
-								onChange={ ( value ) =>
-									set( key, value ?? defaults[ key ] )
-								}
-							/>
-						) ) }
-					</CardBody>
+					<CardBody>{ ranges( MOVE_RANGES ) }</CardBody>
 				</Card>
 
 				<div>

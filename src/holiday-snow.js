@@ -28,8 +28,18 @@ import './holiday-snow.scss';
 	const TAU = Math.PI * 2;
 
 	// Multipliers from the a8csp_holiday_snow_tuning filter; 1 leaves the values below as they are.
+	// On a small screen the "less snow" setting halves the flakes.
+	const smallScreens = host.dataset.small;
 	const tuning = Object.assign(
-		{ flakes: 1, wind: 1, drift_depth: 1, drift_speed: 1, turbulence: 1 },
+		{
+			flakes: 1,
+			size: 1,
+			opacity: 1,
+			wind: 1,
+			drift_depth: 1,
+			drift_speed: 1,
+			turbulence: 1,
+		},
 		JSON.parse( host.dataset.tuning || '{}' )
 	);
 
@@ -112,13 +122,20 @@ import './holiday-snow.scss';
 	// How the flakes look. Both can change while the snow falls: see retune().
 	const BLUE_GREY = [ 120, 140, 170 ]; // Shading for flake edges and the foot of the drift.
 	const ON_LIGHT = [ 126, 156, 186 ]; // The automatic flake colour on a light page.
-	const STYLE_SCALE = { soft: 1, pixel: 1, crystal: 2.4, star: 1.9 }; // How much larger than a soft flake each style is drawn.
+	const STYLE_SCALE = {
+		soft: 1,
+		pixel: 1,
+		crystal: 2.4,
+		star: 1.9,
+		emoji: 2.6,
+	}; // How much larger than a soft flake each style is drawn.
 	let style = 'soft';
 	let colorSet = ''; // The colour asked for; nothing means pick one automatically.
 	let rgb = [ 255, 255, 255 ];
 	let driftRgb = rgb; // The drift's colour: the flakes', or paler where the flakes are darkened to show.
-	let crisp = null;
-	let soft = null;
+	let characters = [ '❄️' ]; // What the emoji style draws; each flake is one of them.
+	let crisp = []; // One sprite per character, or a single sprite for the other styles.
+	let soft = []; // The same, out of focus.
 
 	const blend = ( from, to, share ) =>
 		from.map( ( value, i ) =>
@@ -160,13 +177,26 @@ import './holiday-snow.scss';
 	/**
 	 * Draw one flake to a small canvas, to be stamped wherever a flake is.
 	 *
-	 * @param {boolean} blurred - Draw it out of focus, as the nearest flakes are.
+	 * @param {boolean} blurred   - Draw it out of focus, as the nearest flakes are.
+	 * @param {string}  character - The emoji or symbol to draw, for the emoji style.
 	 * @return {HTMLCanvasElement} The sprite.
 	 */
-	function makeSprite( blurred ) {
+	function makeSprite( blurred, character ) {
 		const sprite = document.createElement( 'canvas' );
 		sprite.width = sprite.height = 64;
 		const c = sprite.getContext( '2d' );
+
+		if ( style === 'emoji' ) {
+			// Colour emoji keep their own colours; a plain symbol takes the flake colour.
+			c.globalAlpha = blurred ? 0.6 : 1;
+			c.fillStyle = ink( rgb, 1 );
+			c.font =
+				'44px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+			c.textAlign = 'center';
+			c.textBaseline = 'middle';
+			c.fillText( character, 32, 35 );
+			return sprite;
+		}
 
 		if ( style === 'pixel' ) {
 			// A square in the middle half, the part of a soft flake that reads as solid.
@@ -232,22 +262,55 @@ import './holiday-snow.scss';
 	}
 
 	/**
-	 * Set the flakes' colour and style, and redraw their sprites.
-	 * Leave either out to keep it as it is.
+	 * Split text into the emoji and symbols in it, keeping at most eight.
 	 *
-	 * @param {string} hex  - The colour, or an empty string to pick automatically.
-	 * @param {string} look - One of the styles in STYLE_SCALE.
+	 * @param {string} text - Such as "❄️🎄⭐".
+	 * @return {string[]} The characters; a snowflake when there are none.
 	 */
-	function paint( hex = colorSet, look = style ) {
+	function split( text ) {
+		const parts = window.Intl?.Segmenter
+			? [ ...new window.Intl.Segmenter().segment( text ) ].map(
+					( part ) => part.segment
+				)
+			: Array.from( text );
+		const symbols = parts.filter( ( part ) => part.trim() !== '' );
+		return symbols.length ? symbols.slice( 0, 8 ) : [ '❄️' ];
+	}
+
+	/**
+	 * Set the flakes' colour, style and characters, and redraw their sprites.
+	 * Leave any out to keep it as it is.
+	 *
+	 * @param {string} hex     - The colour, or an empty string to pick automatically.
+	 * @param {string} look    - One of the styles in STYLE_SCALE.
+	 * @param {string} symbols - The emoji or symbols the emoji style draws.
+	 */
+	function paint(
+		hex = colorSet,
+		look = style,
+		symbols = characters.join( '' )
+	) {
 		colorSet = hex;
 		rgb = pickColor( hex );
 		driftRgb =
 			rgb === ON_LIGHT ? blend( rgb, [ 255, 255, 255 ], 0.7 ) : rgb;
+
+		// The visitor's on/off button takes the flakes' colour, on a backdrop it shows against.
+		const brightness =
+			0.2126 * rgb[ 0 ] + 0.7152 * rgb[ 1 ] + 0.0722 * rgb[ 2 ];
+		const root = document.documentElement.style;
+		root.setProperty( '--a8csp-holiday-snow-color', ink( rgb, 1 ) );
+		root.setProperty(
+			'--a8csp-holiday-snow-backdrop',
+			brightness < 110 ? 'rgba(255,255,255,0.85)' : 'rgba(20,28,38,0.75)'
+		);
 		style = look in STYLE_SCALE ? look : 'soft';
-		crisp = makeSprite( false );
-		soft = makeSprite( true );
+		characters = split( symbols );
+		const kinds = style === 'emoji' ? characters : [ '' ];
+		crisp = kinds.map( ( kind ) => makeSprite( false, kind ) );
+		soft = kinds.map( ( kind ) => makeSprite( true, kind ) );
 	}
-	paint( host.dataset.color, host.dataset.style );
+	paint( host.dataset.color, host.dataset.style, host.dataset.characters );
 
 	/**
 	 * Give a flake new random traits and put it in the sky.
@@ -270,6 +333,7 @@ import './holiday-snow.scss';
 		f.swayRate = 0.5 + 1.5 * Math.random();
 		f.phase = Math.random() * TAU;
 		f.spin = Math.random() * TAU; // Tumbling, seen as a faint glint.
+		f.kind = Math.floor( Math.random() * 840 ); // Which character it is, in the emoji style.
 		f.spinRate = 1 + 3 * Math.random();
 		f.alpha = 0.35 + 0.65 * z;
 		f.puff = false;
@@ -727,15 +791,16 @@ import './holiday-snow.scss';
 		// The nearest flakes are out of focus: larger, softer, fainter. They go on last, which is
 		// their place in depth, and keeps each sprite's draws together.
 		for ( let pass = 0; pass < 2; pass++ ) {
-			const sprite = pass ? soft : crisp;
-			const scale = pass ? 4.5 : 3.3;
+			const sprites = pass ? soft : crisp;
+			const scale =
+				( pass ? 4.5 : 3.3 ) * STYLE_SCALE[ style ] * tuning.size;
 			const fade = pass ? 0.7 : 1;
 			for ( let n = 0; n < flakes.length; n++ ) {
 				const f = flakes[ n ];
 				if ( f.z > 0.85 !== !! pass ) {
 					continue;
 				}
-				let size = f.r * scale * STYLE_SCALE[ style ];
+				let size = f.r * scale;
 				let x = f.x - size / 2;
 				let y = f.y - size / 2;
 				if ( style === 'pixel' ) {
@@ -745,12 +810,22 @@ import './holiday-snow.scss';
 					y = Math.round( f.y ) - size / 2;
 				}
 				ctx.globalAlpha =
-					f.alpha * fade * ( 0.8 + 0.2 * Math.sin( f.spin ) );
-				ctx.drawImage( sprite, x, y, size, size );
+					f.alpha *
+					fade *
+					tuning.opacity *
+					( 0.8 + 0.2 * Math.sin( f.spin ) );
+				// Each flake keeps the character it was given.
+				ctx.drawImage(
+					sprites[ f.kind % sprites.length ],
+					x,
+					y,
+					size,
+					size
+				);
 			}
 		}
 
-		ctx.globalAlpha = 0.96;
+		ctx.globalAlpha = 0.96 * tuning.opacity;
 		ctx.lineWidth = 1;
 		ctx.strokeStyle = 'rgba(120,140,170,0.4)';
 		let c = 0;
@@ -814,11 +889,18 @@ import './holiday-snow.scss';
 	 * Add or remove falling flakes to match the viewport's size and the tuning.
 	 */
 	function populate() {
+		const share =
+			smallScreens === 'less' &&
+			window.matchMedia( '(max-width: 600px)' ).matches
+				? 0.5
+				: 1;
 		const wanted = Math.round(
 			Math.min(
 				MAX_FLAKES,
 				Math.max( 40, ( width * height ) / FLAKE_AREA )
-			) * tuning.flakes
+			) *
+				tuning.flakes *
+				share
 		);
 		for (
 			let n = flakes.length - 1;
@@ -890,17 +972,18 @@ import './holiday-snow.scss';
 	 * Take new tuning while the snow is falling.
 	 * The settings screen's preview sends it as an event on the host element.
 	 *
-	 * @param {CustomEvent} event - Its detail holds the multipliers, `speed` in seconds, `color` and `style`.
+	 * @param {CustomEvent} event - Its detail holds the multipliers, `speed` in seconds, `color`, `style` and `characters`.
 	 */
 	function retune( event ) {
 		const {
 			speed,
 			color,
 			style: look,
+			characters: symbols,
 			...multipliers
 		} = event.detail || {};
 		Object.assign( tuning, multipliers );
-		paint( color, look );
+		paint( color, look, symbols );
 
 		if ( speed > 0 ) {
 			const change = 600 / speed / baseFall;

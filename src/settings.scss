@@ -48,3 +48,23 @@
 		border-radius: 2px;
 	}
 }
+
+// A month and a day, side by side.
+.a8csp-holiday-snow-settings__day > div > div {
+	display: flex;
+	gap: 8px;
+
+	> :first-child {
+		flex: 1;
+	}
+
+	> :last-child {
+		width: 80px;
+	}
+}
+
+.a8csp-holiday-snow-settings__presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}

@@ -89,6 +89,7 @@ function enqueue_settings_assets(): void {
 				'option'     => OPTION,
 				'defaults'   => get_defaults(),
 				'limits'     => get_limits(),
+				'presets'    => get_presets(),
 				'hasWoo'     => class_exists( 'WooCommerce' ),
 				'previewUrl' => add_query_arg( 'a8csp_holiday_snow_preview', wp_create_nonce( 'a8csp_holiday_snow_preview' ), home_url( '/' ) ),
 			)

@@ -43,24 +43,34 @@ function get_hemisphere(): string {
 /**
  * Get the first and last day of the snow season, or null when it snows all year.
  *
- * Northern hemisphere: 1 December to 6 January. Southern hemisphere: 1 June to 6 July.
+ * The usual season is 1 December to 6 January in the northern hemisphere and 1 June to
+ * 6 July in the southern, unless the settings give other dates.
  *
  * @return array{start: string, end: string}|null Days as 'MM-DD'.
  */
 function get_season(): ?array {
-	if ( is_preview() || 'always' === get_saved_settings()['show'] ) {
+	$settings = get_saved_settings();
+
+	if ( is_preview() || 'always' === $settings['show'] ) {
 		return null;
 	}
 
-	$default = 'south' === get_hemisphere()
-		? array(
+	if ( 'dates' === $settings['show'] ) {
+		$default = array(
+			'start' => $settings['season_start'],
+			'end'   => $settings['season_end'],
+		);
+	} elseif ( 'south' === get_hemisphere() ) {
+		$default = array(
 			'start' => '06-01',
 			'end'   => '07-06',
-		)
-		: array(
+		);
+	} else {
+		$default = array(
 			'start' => '12-01',
 			'end'   => '01-06',
 		);
+	}
 
 	/**
 	 * Filter the first and last day of the snow season.
@@ -85,18 +95,6 @@ function get_season(): ?array {
 		'start' => $season['start'],
 		'end'   => $season['end'],
 	);
-}
-
-/**
- * Check that a value is a day of the year written as 'MM-DD'.
- *
- * @param mixed $day The value to check.
- * @return bool
- *
- * @phpstan-assert-if-true string $day
- */
-function is_season_day( $day ): bool {
-	return is_string( $day ) && 1 === preg_match( '/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/', $day );
 }
 
 /**
@@ -236,6 +234,8 @@ function get_tuning(): array {
 	$settings = get_saved_settings();
 	$saved    = array(
 		'flakes'      => $settings['flakes'],
+		'size'        => $settings['size'],
+		'opacity'     => $settings['opacity'],
 		'wind'        => $settings['wind'],
 		'drift_depth' => $settings['drift_depth'],
 		'drift_speed' => $settings['drift_speed'],
@@ -244,10 +244,12 @@ function get_tuning(): array {
 
 	/**
 	 * Filter how the snow behaves. The values start as the ones saved on the settings screen.
-	 * Each value is a multiplier: 1 is the default, 2 is double, and 0 turns that part off.
+	 * Each value is a multiplier: 1 is the default and 2 is double.
 	 *
 	 * @param array $tuning {
 	 *     @type float $flakes      How many flakes fall. 0.1 to 5.
+	 *     @type float $size        How large the flakes are. 0.5 to 3.
+	 *     @type float $opacity     How solid the snow looks. 0.2 to 1.
 	 *     @type float $wind        How strong the breeze and its gusts are. 0 to 3.
 	 *     @type float $drift_depth How deep snow piles up along the bottom of the screen. 0 to 4.
 	 *     @type float $drift_speed How quickly that pile builds. 0 to 10.
@@ -322,23 +324,27 @@ function print_markup(): void {
 	$settings   = get_saved_settings();
 	$stylesheet = get_build_url( is_rtl() ? 'holiday-snow-rtl.css' : 'holiday-snow.css' );
 	$config     = array(
-		'season'     => get_season(),
-		'stylesheet' => $stylesheet,
-		'script'     => get_build_url( 'holiday-snow.js' ),
+		'season'       => get_season(),
+		// What to do on a screen narrower than 600px: "hide" is the loader's to act on.
+		'smallScreens' => $settings['small_screens'],
+		'stylesheet'   => $stylesheet,
+		'script'       => get_build_url( 'holiday-snow.js' ),
 		// The preview has no button: it is there to show the snow.
-		'toggle'     => $settings['toggle'] && ! is_preview(),
-		'labels'     => array(
+		'toggle'       => $settings['toggle'] && ! is_preview(),
+		'labels'       => array(
 			'off' => __( 'Turn the snow off', 'a8csp-holiday-snow' ),
 			'on'  => __( 'Turn the snow on', 'a8csp-holiday-snow' ),
 		),
 	);
 
 	printf(
-		'<div id="a8csp-holiday-snow" aria-hidden="true" style="--a8csp-holiday-snow-speed: %ds;" data-tuning="%s" data-color="%s" data-style="%s" data-config="%s"></div>',
+		'<div id="a8csp-holiday-snow" aria-hidden="true" style="--a8csp-holiday-snow-speed: %ds;" data-tuning="%s" data-color="%s" data-style="%s" data-characters="%s" data-small="%s" data-config="%s"></div>',
 		absint( get_speed() ),
 		esc_attr( encode_json( get_tuning() ) ),
 		esc_attr( $settings['color'] ),
 		esc_attr( $settings['style'] ),
+		esc_attr( $settings['characters'] ),
+		esc_attr( $settings['small_screens'] ),
 		esc_attr( encode_json( $config ) )
 	);
 

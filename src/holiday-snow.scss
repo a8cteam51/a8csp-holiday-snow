@@ -120,10 +120,11 @@ html {
 	width: 36px;
 	height: 36px;
 	padding: 0;
-	border: 1px solid rgba(255, 255, 255, 0.4);
+	border: 1px solid currentcolor;
 	border-radius: 50%;
-	background: rgba(20, 28, 38, 0.75);
-	color: #fff;
+	// The snow script sets both to suit the flakes' colour.
+	background: var(--a8csp-holiday-snow-backdrop, rgba(20, 28, 38, 0.75));
+	color: var(--a8csp-holiday-snow-color, #fff);
 	cursor: pointer;
 	opacity: 0.8;
 
@@ -133,7 +134,7 @@ html {
 	}
 
 	&:focus-visible {
-		outline: 2px solid #fff;
+		outline: 2px solid currentcolor;
 		outline-offset: 2px;
 	}
 
@@ -146,12 +147,20 @@ html {
 		stroke-linecap: round;
 	}
 
-	// The slash through the flake shows only while the snow is off.
-	&__slash {
-		display: none;
+	// While the snow is off, the flake fades and a slash crosses the whole button.
+	&.is-off svg {
+		opacity: 0.4;
 	}
 
-	&.is-off &__slash {
-		display: inline;
+	&.is-off::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 2px;
+		margin: auto;
+		border-radius: 1px;
+		background: currentcolor;
+		transform: rotate(-45deg);
 	}
 }

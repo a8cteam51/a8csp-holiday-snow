@@ -5,8 +5,9 @@
  * Only blueprint.json loads this file, through a must-use plugin it writes. The plugin never
  * loads it, and it is left out of the release zip.
  *
- * It gives the page a dark background so the white flakes show, and puts the snow's settings
- * in a panel on the front end, so they can be tried without leaving the page.
+ * It gives the page a dark background so the white flakes show, and puts the snow's look and
+ * movement settings in a panel on the front end, so they can be tried without leaving the page.
+ * The settings for when and where it snows stay on the settings screen.
  *
  * @package a8csp-holiday-snow
  */
@@ -25,54 +26,28 @@ add_action(
 
 		$settings = A8C\SpecialProjects\HolidaySnow\get_saved_settings();
 		$limits   = A8C\SpecialProjects\HolidaySnow\get_limits();
+		$presets  = A8C\SpecialProjects\HolidaySnow\get_presets();
 		$config   = array(
 			'option'   => A8C\SpecialProjects\HolidaySnow\OPTION,
 			'settings' => $settings,
-			// "Reset" goes back to how the test site starts: the defaults, snowing all year.
-			'defaults' => array_merge( A8C\SpecialProjects\HolidaySnow\get_defaults(), array( 'show' => 'always' ) ),
+			'presets'  => $presets,
 			'restUrl'  => rest_url( 'wp/v2/settings' ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 		);
 
 		// The same names as on the settings screen.
-		$selects = array(
-			'show'       => array(
-				'label'   => 'Show the snow',
-				'live'    => false,
-				'choices' => array(
-					'season' => 'During the snow season',
-					'always' => 'All year',
-					'never'  => 'Never',
-				),
-			),
-			'hemisphere' => array(
-				'label'   => 'Hemisphere',
-				'live'    => false,
-				'choices' => array(
-					'auto'  => 'Work it out from the site timezone',
-					'north' => 'Northern',
-					'south' => 'Southern',
-				),
-			),
-			'style'      => array(
-				'label'   => 'Flake style',
-				'live'    => true,
-				'choices' => array(
-					'soft'    => 'Soft flakes',
-					'pixel'   => 'Pixels',
-					'crystal' => 'Crystals',
-					'star'    => 'Stars',
-				),
-			),
+		$styles = array(
+			'soft'    => 'Soft flakes',
+			'pixel'   => 'Pixels',
+			'crystal' => 'Crystals',
+			'star'    => 'Stars',
+			'emoji'   => 'Emoji or symbols',
 		);
-		$toggles = array(
-			'toggle' => 'Show a button that turns the snow off',
+		$looks  = array(
+			'size'    => 'Flake size',
+			'opacity' => 'Opacity',
 		);
-		if ( class_exists( 'WooCommerce' ) ) {
-			$toggles['exclude_woocommerce'] = 'No snow on the WooCommerce cart and checkout';
-		}
-		// The step is 1 for seconds and 0.1 for multipliers.
-		$ranges = array(
+		$moves  = array(
 			'speed'       => 'Fall time',
 			'flakes'      => 'Amount of snow',
 			'wind'        => 'Wind',
@@ -82,20 +57,29 @@ add_action(
 		);
 
 		/**
-		 * Print one drop-down list.
+		 * Print one slider.
 		 *
-		 * @param string $key The setting it changes.
+		 * @param string $key   The setting it changes.
+		 * @param string $label Its name.
 		 */
-		$print_select = function ( string $key ) use ( $selects, $settings ) {
-			$select = $selects[ $key ];
+		$print_range = function ( string $key, string $label ) use ( $settings, $limits ) {
+			// Whole seconds for the fall time, finer steps for the rest.
+			$steps = array(
+				'speed'   => '1',
+				'opacity' => '0.05',
+			);
 			?>
 			<label>
-				<?php echo esc_html( $select['label'] ); ?>
-				<select data-key="<?php echo esc_attr( $key ); ?>" <?php echo $select['live'] ? 'data-live' : ''; ?>>
-					<?php foreach ( $select['choices'] as $value => $label ) : ?>
-						<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings[ $key ], $value ); ?>><?php echo esc_html( $label ); ?></option>
-					<?php endforeach; ?>
-				</select>
+				<?php echo esc_html( $label ); ?>
+				<output><?php echo esc_html( (string) (float) $settings[ $key ] ); ?></output>
+				<input
+					type="range"
+					data-key="<?php echo esc_attr( $key ); ?>"
+					min="<?php echo esc_attr( (string) $limits[ $key ][0] ); ?>"
+					max="<?php echo esc_attr( (string) $limits[ $key ][1] ); ?>"
+					step="<?php echo esc_attr( $steps[ $key ] ?? '0.1' ); ?>"
+					value="<?php echo esc_attr( (string) (float) $settings[ $key ] ); ?>"
+				/>
 			</label>
 			<?php
 		};
@@ -107,63 +91,63 @@ add_action(
 			#a8csp-holiday-snow-panel label { display: block; margin-top: 12px; }
 			#a8csp-holiday-snow-panel output { float: right; font-variant-numeric: tabular-nums; }
 			#a8csp-holiday-snow-panel input[type="range"],
-			#a8csp-holiday-snow-panel select,
-			#a8csp-holiday-snow-panel textarea { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 0; }
-			#a8csp-holiday-snow-panel select,
-			#a8csp-holiday-snow-panel textarea { padding: 4px 6px; border: 1px solid #5b6b7c; border-radius: 4px; background: #111a24; color: inherit; font: inherit; }
+			#a8csp-holiday-snow-panel input[type="text"],
+			#a8csp-holiday-snow-panel select { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 0; }
+			#a8csp-holiday-snow-panel input[type="text"],
+			#a8csp-holiday-snow-panel select { padding: 4px 6px; border: 1px solid #5b6b7c; border-radius: 4px; background: #111a24; color: inherit; font: inherit; }
 			#a8csp-holiday-snow-panel input[type="checkbox"] { margin: 0 6px 0 0; }
 			#a8csp-holiday-snow-panel input[type="color"] { display: block; width: 100%; height: 28px; margin-top: 6px; padding: 0; border: 1px solid #5b6b7c; border-radius: 4px; background: none; }
 			#a8csp-holiday-snow-panel input[type="color"]:disabled { opacity: 0.35; }
-			#a8csp-holiday-snow-panel button { margin-top: 16px; padding: 4px 10px; border: 1px solid #5b6b7c; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
-			#a8csp-holiday-snow-panel p { margin: 10px 0 0; color: #9fb0c0; font-size: 12px; }
+			#a8csp-holiday-snow-panel [hidden] { display: none; }
+			#a8csp-holiday-snow-panel p { margin: 12px 0 0; color: #9fb0c0; font-size: 12px; }
 		</style>
 		<details id="a8csp-holiday-snow-panel" open data-config="<?php echo esc_attr( A8C\SpecialProjects\HolidaySnow\encode_json( $config ) ); ?>">
 			<summary>Holiday Snow settings</summary>
 
+			<label>
+				Preset
+				<select data-preset>
+					<option value="">Pick one to start from…</option>
+					<?php foreach ( $presets as $key => $preset ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $preset['label'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</label>
+
 			<h2>How it looks</h2>
-			<?php $print_select( 'style' ); ?>
+			<label>
+				Flake style
+				<select data-key="style">
+					<?php foreach ( $styles as $value => $label ) : ?>
+						<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['style'], $value ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</label>
+			<label data-emoji-only>
+				Emoji or symbols
+				<input type="text" data-key="characters" value="<?php echo esc_attr( $settings['characters'] ); ?>" />
+			</label>
 			<label>
 				Flake colour
-				<input type="color" data-key="color" data-live value="<?php echo esc_attr( '' !== $settings['color'] ? $settings['color'] : '#ffffff' ); ?>" <?php disabled( $settings['color'], '' ); ?> />
+				<input type="color" data-key="color" value="<?php echo esc_attr( '' !== $settings['color'] ? $settings['color'] : '#ffffff' ); ?>" />
 			</label>
 			<label>
 				<input type="checkbox" data-auto-color <?php checked( $settings['color'], '' ); ?> />Pick the colour for me
 			</label>
+			<?php
+			foreach ( $looks as $key => $label ) {
+				$print_range( $key, $label );
+			}
+			?>
 
 			<h2>How it moves</h2>
-			<?php foreach ( $ranges as $key => $label ) : ?>
-				<label>
-					<?php echo esc_html( $label ); ?>
-					<output><?php echo esc_html( (string) (float) $settings[ $key ] ); ?></output>
-					<input
-						type="range"
-						data-key="<?php echo esc_attr( $key ); ?>"
-						data-live
-						min="<?php echo esc_attr( (string) $limits[ $key ][0] ); ?>"
-						max="<?php echo esc_attr( (string) $limits[ $key ][1] ); ?>"
-						step="<?php echo 'speed' === $key ? '1' : '0.1'; ?>"
-						value="<?php echo esc_attr( (string) (float) $settings[ $key ] ); ?>"
-					/>
-				</label>
-			<?php endforeach; ?>
-
-			<h2>When and where it snows</h2>
 			<?php
-			$print_select( 'show' );
-			$print_select( 'hemisphere' );
+			foreach ( $moves as $key => $label ) {
+				$print_range( $key, $label );
+			}
 			?>
-			<label>
-				Pages without snow
-				<textarea data-key="exclude_paths" rows="2" placeholder="/sample-page/"><?php echo esc_textarea( $settings['exclude_paths'] ); ?></textarea>
-			</label>
-			<?php foreach ( $toggles as $key => $label ) : ?>
-				<label>
-					<input type="checkbox" data-key="<?php echo esc_attr( $key ); ?>" <?php checked( $settings[ $key ] ); ?> /><?php echo esc_html( $label ); ?>
-				</label>
-			<?php endforeach; ?>
 
-			<button type="button">Reset to defaults</button>
-			<p>The look and movement change straight away. The page reloads for the rest. Everything is saved, so Settings → Holiday Snow has it too.</p>
+			<p>Changes show straight away and are saved, so Settings → Holiday Snow has them too. When and where it snows is set there.</p>
 		</details>
 		<script>
 			( function () {
@@ -171,25 +155,18 @@ add_action(
 				const config = JSON.parse( panel.dataset.config );
 				const settings = config.settings;
 				const controls = [ ...panel.querySelectorAll( '[data-key]' ) ];
+				const preset = panel.querySelector( '[data-preset]' );
 				const autoColor = panel.querySelector( '[data-auto-color]' );
 				const colorPicker = panel.querySelector( '[data-key="color"]' );
+				const emojiOnly = panel.querySelector( '[data-emoji-only]' );
 				let saving;
 
 				// Read every control into the settings.
 				function read() {
 					controls.forEach( ( control ) => {
-						const key = control.dataset.key;
-						if ( control.type === 'checkbox' ) {
-							settings[ key ] = control.checked;
-						} else if ( control.type === 'range' ) {
-							settings[ key ] = Number( control.value );
-							control.previousElementSibling.textContent = control.value;
-						} else {
-							settings[ key ] = control.value;
-						}
+						settings[ control.dataset.key ] = control.type === 'range' ? Number( control.value ) : control.value;
 					} );
 					// No colour means the snow script picks one.
-					colorPicker.disabled = autoColor.checked;
 					if ( autoColor.checked ) {
 						settings.color = '';
 					}
@@ -199,65 +176,60 @@ add_action(
 				function show() {
 					controls.forEach( ( control ) => {
 						const value = settings[ control.dataset.key ];
-						if ( control.type === 'checkbox' ) {
-							control.checked = value;
-						} else if ( control.type === 'color' ) {
+						if ( control.type === 'color' ) {
 							control.value = value || '#ffffff';
 						} else {
 							control.value = value;
 						}
+						if ( control.type === 'range' ) {
+							control.previousElementSibling.textContent = value;
+						}
 					} );
 					autoColor.checked = settings.color === '';
+					colorPicker.disabled = autoColor.checked;
+					emojiOnly.hidden = settings.style !== 'emoji';
 				}
 
-				function save() {
-					return fetch( config.restUrl, {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce },
-						body: JSON.stringify( { [ config.option ]: settings } ),
-					} );
-				}
-
-				// Hand the look and movement to the running snow, then save once the controls rest.
+				// Hand the values to the running snow, then save them once the controls rest.
 				function tune() {
-					const { speed, flakes, wind, drift_depth, drift_speed, turbulence, color, style } = settings;
+					const { speed, flakes, size, opacity, wind, drift_depth, drift_speed, turbulence, color, style, characters } = settings;
 					const host = document.getElementById( 'a8csp-holiday-snow' );
 					if ( host ) {
 						host.dispatchEvent(
 							new CustomEvent( 'a8csp-holiday-snow-tune', {
-								detail: { speed, flakes, wind, drift_depth, drift_speed, turbulence, color, style },
+								detail: { speed, flakes, size, opacity, wind, drift_depth, drift_speed, turbulence, color, style, characters },
 							} )
 						);
 					}
-					clearTimeout( saving );
-					saving = setTimeout( save, 400 );
-				}
 
-				// The other settings are applied when the page is built, so save and load it again.
-				function reload() {
 					clearTimeout( saving );
-					save().then( () => window.location.reload() );
+					saving = setTimeout( () => {
+						fetch( config.restUrl, {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce },
+							body: JSON.stringify( { [ config.option ]: settings } ),
+						} );
+					}, 400 );
 				}
 
 				[ ...controls, autoColor ].forEach( ( control ) => {
-					const live = control === autoColor || control.hasAttribute( 'data-live' );
-					const event = control.type === 'range' || control.type === 'color' ? 'input' : 'change';
-					control.addEventListener( event, () => {
+					control.addEventListener( control.tagName === 'SELECT' || control.type === 'checkbox' ? 'change' : 'input', () => {
 						read();
-						if ( live ) {
-							tune();
-						} else {
-							reload();
-						}
+						show();
+						tune();
 					} );
 				} );
 
-				panel.querySelector( 'button' ).addEventListener( 'click', () => {
-					Object.assign( settings, config.defaults );
-					show();
-					read();
-					reload();
+				// A preset fills in the look and movement; the controls then show what it set.
+				preset.addEventListener( 'change', () => {
+					if ( config.presets[ preset.value ] ) {
+						Object.assign( settings, config.presets[ preset.value ].settings );
+						show();
+						tune();
+					}
 				} );
+
+				show();
 			} )();
 		</script>
 		<?php

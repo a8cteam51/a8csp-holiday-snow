@@ -3,7 +3,7 @@ includes:
 
 parameters:
     typeAliases:
-        HolidaySnowSettings: 'array{show: string, hemisphere: string, exclude_paths: string, exclude_woocommerce: bool, toggle: bool, color: string, style: string, speed: int, flakes: float, wind: float, drift_depth: float, drift_speed: float, turbulence: float}'
+        HolidaySnowSettings: 'array{show: string, hemisphere: string, season_start: string, season_end: string, exclude_paths: string, exclude_woocommerce: bool, small_screens: string, toggle: bool, color: string, style: string, characters: string, speed: int, flakes: float, size: float, opacity: float, wind: float, drift_depth: float, drift_speed: float, turbulence: float}'
     # The oldest PHP the plugin runs on: the "Requires PHP" header of the plugin file.
     phpVersion: 70400
     # The entry file's name is per-repository, and playground/ is outside the shared config's

@@ -14,9 +14,16 @@
 		return;
 	}
 
-	const { season, stylesheet, script, toggle, labels } = JSON.parse(
-		host.dataset.config
-	);
+	const { season, smallScreens, stylesheet, script, toggle, labels } =
+		JSON.parse( host.dataset.config );
+
+	// Checked here, not on the server, so it holds for a cached page too.
+	if (
+		smallScreens === 'hide' &&
+		window.matchMedia( '(max-width: 600px)' ).matches
+	) {
+		return;
+	}
 
 	if ( season ) {
 		const now = new Date();
@@ -76,7 +83,7 @@
 		button.type = 'button';
 		button.className = 'a8csp-holiday-snow-toggle';
 		button.innerHTML =
-			'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path class="a8csp-holiday-snow-toggle__slash" d="M4 20L20 4"/></svg>';
+			'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.7 9.7L3.3 14.3M14.3 3.3L9.7 20.7M5.6 5.6l12.8 12.8"/></svg>';
 
 		const describe = () => {
 			const off = host.classList.contains( 'is-off' );
